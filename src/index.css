@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/oswald/700.css";
+@import "@fontsource-variable/nunito";
+
+@theme inline {
+  /* Fonts (DESIGN.md) */
+  --font-heading: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-sans: 'Nunito Variable', Nunito, system-ui, sans-serif;
+
+  /* Packing list colors (DESIGN.md) */
+  --color-aqua: var(--aqua);
+  --color-ink: var(--ink);
+  --color-coral: var(--coral);
+  --color-tag: var(--tag);
+  --color-ink-green: var(--ink-green);
+  --color-line: var(--line);
+
+  /* Text sizes (DESIGN.md) */
+  --text-title: 34px;
+  --text-category: 14px;
+  --text-body: 15px;
+  --text-small: 12px;
+
+  /* Corners (DESIGN.md) */
+  --radius-chip: 999px;
+  --radius-tag: 12px;
+  --radius-button: 14px;
+  --radius-badge: 8px;
+  --radius-checkbox: 6px;
+
+  /* Spacing (DESIGN.md) */
+  --spacing-screen: 20px;
+  --spacing-item: 8px;
+  --spacing-section: 16px;
+
+  /* shadcn theme, mapped to the same colors */
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: var(--radius);
+  --radius-xl: 14px;
+}
+
+:root {
+  --aqua: #93dedf;
+  --ink: #111111;
+  --coral: #ff7a6b;
+  --tag: #f3e6d8;
+  --ink-green: #1f3a2e;
+  --line: #ffffff;
+
+  --background: var(--aqua);
+  --foreground: var(--ink);
+  --card: var(--tag);
+  --card-foreground: var(--ink);
+  --popover: var(--tag);
+  --popover-foreground: var(--ink);
+  --primary: var(--coral);
+  --primary-foreground: var(--ink-green);
+  --secondary: var(--tag);
+  --secondary-foreground: var(--ink-green);
+  --muted: var(--tag);
+  --muted-foreground: var(--ink-green);
+  --accent: var(--tag);
+  --accent-foreground: var(--ink-green);
+  --destructive: #c0392b;
+  --border: var(--ink);
+  --input: var(--ink);
+  --ring: var(--ink);
+  --radius: 12px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground text-body;
+  }
+}

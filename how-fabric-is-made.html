@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Fabric Is Made</title>
+<style>
+  :root {
+    --bg: #faf8f5; --card: #ffffff; --text: #2a2622; --muted: #6b635b;
+    --accent: #b5562f; --accent-soft: #f6e7df; --line: #e7e1da;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1c1a18; --card: #262321; --text: #eee8e2; --muted: #a89f96;
+      --accent: #e0835a; --accent-soft: #3a2a22; --line: #3a3532; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 2.2rem; margin: 0 0 8px; }
+  .lede { color: var(--muted); font-size: 1.1rem; margin: 0 0 32px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 24px; margin-bottom: 20px; }
+  h2 { margin: 0 0 14px; font-size: 1.35rem; color: var(--accent); }
+  .flow { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+  .flow .box { flex: 1 1 150px; background: var(--accent-soft); border-radius: 10px; padding: 14px; text-align: center; }
+  .flow .box b { display: block; font-size: 1.05rem; }
+  .flow .box span { color: var(--muted); font-size: .9rem; }
+  .flow .arrow { align-self: center; color: var(--accent); font-size: 1.4rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 0 0 16px 48px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 0;
+    width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+  .split div { background: var(--accent-soft); border-radius: 10px; padding: 12px; font-size: .95rem; }
+  @media (max-width: 560px) { .split { grid-template-columns: 1fr; } }
+  .note { border-left: 4px solid var(--accent); padding: 8px 14px; background: var(--accent-soft); border-radius: 6px; margin-top: 8px; }
+  .timeline { border-left: 2px solid var(--line); margin-left: 8px; padding-left: 20px; }
+  .timeline div { position: relative; margin-bottom: 14px; }
+  .timeline div::before { content: ""; position: absolute; left: -27px; top: 7px; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--accent); }
+  .timeline b { display: block; color: var(--accent); }
+  .questions ol { padding-left: 20px; margin: 0; }
+  .questions li { margin-bottom: 14px; }
+  .hint { color: var(--muted); font-size: .92rem; }
+  textarea { display: block; width: 100%; min-height: 80px; margin-top: 8px; padding: 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text);
+    font: inherit; resize: vertical; }
+  textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .copy-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+    padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { filter: brightness(1.08); }
+  #copied { color: var(--muted); font-size: .92rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How Fabric Is Made</h1>
+  <p class="lede">Almost everything you wear started as a loose pile of fibers. Making fabric means turning that fluff into long, strong threads, then locking those threads together into a flat sheet.</p>
+
+  <section>
+    <h2>The big idea: three moves</h2>
+    <div class="flow">
+      <div class="box"><b>1. Get fibers</b><span>tiny hair-like strands</span></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>2. Make yarn</b><span>twist into a long thread</span></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>3. Make cloth</b><span>weave or knit into a sheet</span></div>
+    </div>
+    <p class="hint">Everything else (washing, dyeing, finishing) is about making that sheet look and feel the way we want.</p>
+  </section>
+
+  <section>
+    <h2>Where fibers come from</h2>
+    <table>
+      <tr><th>Type</th><th>Examples</th><th>Source</th></tr>
+      <tr><td><b>Plant</b></td><td>Cotton, linen, hemp</td><td>Seed pods (cotton) or plant stalks (linen comes from flax)</td></tr>
+      <tr><td><b>Animal</b></td><td>Wool, silk, cashmere</td><td>Sheep fleece, silkworm cocoons, goat hair</td></tr>
+      <tr><td><b>Synthetic</b></td><td>Polyester, nylon, acrylic</td><td>Oil-based chemicals, melted and pushed through tiny holes</td></tr>
+      <tr><td><b>Semi-synthetic</b></td><td>Rayon, viscose, lyocell</td><td>Wood pulp dissolved and re-formed into fibers</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>The steps, in order (cotton)</h2>
+    <ol class="steps">
+      <li><b>Harvest.</b> Cotton plants grow fluffy white bolls around their seeds. Machines pick them.</li>
+      <li><b>Gin.</b> A cotton gin pulls the fibers away from the seeds.</li>
+      <li><b>Clean and open.</b> Fibers are baled, then opened up and cleaned of dirt and leaf bits.</li>
+      <li><b>Card.</b> Wire-covered rollers comb the fibers so they point the same way, making a soft rope called a <i>sliver</i>.</li>
+      <li><b>Draw and comb</b> (optional). Slivers are stretched together to even them out; combing removes short fibers for finer yarn.</li>
+      <li><b>Spin.</b> The sliver is pulled thinner and twisted. Twist gives yarn its strength: the fibers grip each other.</li>
+      <li><b>Weave or knit.</b>
+        <div class="split">
+          <div><b>Weaving</b><br>Lengthwise <i>warp</i> yarns, crosswise <i>weft</i> passing over and under. Firm, little stretch. Jeans, dress shirts.</div>
+          <div><b>Knitting</b><br>One yarn looped through itself in rows. Stretchy. T-shirts, sweaters.</div>
+        </div>
+      </li>
+      <li><b>Prepare.</b> Raw cloth (<i>greige</i>, said "gray") is washed and often bleached.</li>
+      <li><b>Dye or print.</b> Color is added to the whole fabric or printed as a pattern.</li>
+      <li><b>Finish.</b> Softening, shrink-proofing, wrinkle resistance, water repellency.</li>
+      <li><b>Inspect and roll.</b> Checked for flaws and rolled onto bolts, ready to cut and sew.</li>
+    </ol>
+    <p class="note">Synthetics skip steps 1–5: the fibers are made in a factory as long continuous strands, so they go straight to yarn.</p>
+  </section>
+
+  <section>
+    <h2>A quick history</h2>
+    <div class="timeline">
+      <div><b>~30,000 years ago</b>People twist wild flax fibers into cord.</div>
+      <div><b>~5000 BCE</b>Linen weaving in Egypt; cotton grown in India and the Americas.</div>
+      <div><b>~2700 BCE</b>Silk production begins in China.</div>
+      <div><b>1700s</b>The spinning jenny (1764) and power loom (1785) move fabric-making into factories.</div>
+      <div><b>1793</b>The cotton gin makes separating seeds far faster.</div>
+      <div><b>1930s</b>Nylon, the first fully synthetic fiber.</div>
+      <div><b>1950s</b>Polyester takes off.</div>
+      <div><b>Today</b>High-speed automated looms; polyester is the world's most-used fiber.</div>
+    </div>
+  </section>
+
+  <section class="questions">
+    <h2>Three questions for you</h2>
+    <ol>
+      <li><span class="q">Look at the label on what you're wearing right now. What is it made of, and is it woven or knit?</span> <span class="hint">(If it stretches easily, it's probably knit.)</span>
+        <textarea class="answer" placeholder="Your answer"></textarea></li>
+      <li><span class="q">Spinning adds twist to make yarn strong. Why do you think loose, untwisted fibers would be weak?</span>
+        <textarea class="answer" placeholder="Your answer"></textarea></li>
+      <li><span class="q">Synthetic fabrics skip harvesting and carding. What do you think are the trade-offs between natural and synthetic fabrics, for the wearer or for the planet?</span>
+        <textarea class="answer" placeholder="Your answer"></textarea></li>
+    </ol>
+    <div class="copy-row">
+      <button id="copy">Copy my answers</button>
+      <span id="copied"></span>
+    </div>
+  </section>
+</main>
+<script>
+  // Save answers in this browser, under this document's name.
+  const STORAGE_KEY = 'review-page:' + document.title;
+  const boxes = [...document.querySelectorAll('.answer')];
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    boxes.forEach((box, i) => { if (saved[i]) box.value = saved[i]; });
+  } catch (e) {}
+  boxes.forEach(box => box.addEventListener('input', () => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(boxes.map(b => b.value))); } catch (e) {}
+  }));
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    const items = document.querySelectorAll('.questions li');
+    const parts = [...items].map((li, i) => {
+      const q = li.querySelector('.q').textContent.trim();
+      const a = li.querySelector('.answer').value.trim() || '(no answer)';
+      return `${i + 1}. ${q}\n${a}`;
+    });
+    const message = 'My answers:\n\n' + parts.join('\n\n');
+    const status = document.getElementById('copied');
+    try {
+      await navigator.clipboard.writeText(message);
+      status.textContent = 'Copied! Paste it back to your AI.';
+    } catch (e) {
+      status.textContent = 'Could not copy automatically. Select and copy your answers by hand.';
+    }
+  });
+</script>
+</body>
+</html>
