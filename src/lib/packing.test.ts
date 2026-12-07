@@ -58,6 +58,11 @@ describe('My list changes', () => {
     expect(find(items, 'Boarding pass')).toEqual([])
     expect(items.filter((i) => i.category === 'Flying').map((i) => i.name)).toEqual(['Passport or ID', 'Neck pillow'])
   })
+  it('jewelry is an always item, not under Nice dinners', () => {
+    const items = buildList(answers({ activities: ['nice-dinners'] }), lists)
+    expect(find(items, 'Jewelry')).toEqual([expect.objectContaining({ category: 'Always' })])
+    expect(items.filter((i) => i.category === 'Nice dinners').map((i) => i.name)).toEqual(['Dinner outfit', 'Dress shoes'])
+  })
   it('headphones and phone charger are on a driving trip too', () => {
     const items = buildList(answers({ there: 'driving', around: 'driving' }), lists)
     expect(find(items, 'Headphones')).toHaveLength(1)
