@@ -50,6 +50,21 @@ describe('No item is on the list twice', () => {
   })
 })
 
+describe('My list changes', () => {
+  it('headphones and phone charger are always items; no boarding pass when flying', () => {
+    const items = buildList(answers({ there: 'flying' }), lists)
+    expect(find(items, 'Headphones')).toEqual([expect.objectContaining({ category: 'Always' })])
+    expect(find(items, 'Phone charger')).toEqual([expect.objectContaining({ category: 'Always' })])
+    expect(find(items, 'Boarding pass')).toEqual([])
+    expect(items.filter((i) => i.category === 'Flying').map((i) => i.name)).toEqual(['Passport or ID', 'Neck pillow'])
+  })
+  it('headphones and phone charger are on a driving trip too', () => {
+    const items = buildList(answers({ there: 'driving', around: 'driving' }), lists)
+    expect(find(items, 'Headphones')).toHaveLength(1)
+    expect(find(items, 'Phone charger')).toHaveLength(1)
+  })
+})
+
 describe('Face and body sunscreen are different items', () => {
   it('face under Always, body under Beach when it is not hot', () => {
     const items = buildList(answers({ activities: ['beach'] }), lists)
@@ -131,6 +146,14 @@ describe('Saved in this browser', () => {
     expect(reloaded.trips[0].name).toBe('Lisbon')
     expect(reloaded.trips[0].items.find((i) => i.key === 'glasses')?.packed).toBe(true)
     expect(stillToPack(reloaded.trips[0].items)).toBe(trip.items.length - 1)
+  })
+  it('older saved starting lists get the new built-in lists, and saved trips stay as they were', () => {
+    const store = memoryStore()
+    const oldTrip: Trip = { id: 'old', name: 'Lisbon', leave: '2027-05-03', back: '2027-05-07', answers: answers(), items: [{ key: 'boarding pass', name: 'Boarding pass', category: 'Flying', packed: true }] }
+    store.m.set(STORAGE_KEY, JSON.stringify({ version: 1, startingLists: { ...BUILT_IN_LISTS, flying: ['Boarding pass'] }, trips: [oldTrip] }))
+    const data = loadData(store)
+    expect(data.startingLists).toEqual(BUILT_IN_LISTS)
+    expect(data.trips).toEqual([oldTrip])
   })
   it('unreadable saved data starts fresh instead of breaking', () => {
     const store = memoryStore()
