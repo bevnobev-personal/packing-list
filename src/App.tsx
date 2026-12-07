@@ -1,42 +1,67 @@
-function Suitcase() {
-  return (
-    <svg
-      viewBox="0 0 64 56"
-      className="h-12 w-14 shrink-0"
-      aria-hidden="true"
-    >
-      <path
-        d="M24 12V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5"
-        fill="none"
-        stroke="#111111"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-      <rect x="4" y="12" width="56" height="40" rx="8" fill="#FF7A6B" stroke="#111111" strokeWidth="4" />
-      <rect x="18" y="12" width="6" height="40" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
-      <rect x="40" y="12" width="6" height="40" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
-    </svg>
-  )
+import { useEffect, useState } from 'react'
+import { buildList, setPacked, type Trip } from '@/lib/packing'
+import { loadData, saveData, sortedTrips, type AppData } from '@/lib/storage'
+import { PackingBoard } from '@/screens/PackingBoard'
+import { TripQuestions, type TripStart } from '@/screens/TripQuestions'
+import { TripsList } from '@/screens/TripsList'
+
+// Screens live in the address: #/ (Trips list), #/new (Trip questions), #/trip/<id> (Packing board)
+function useRoute() {
+  const [hash, setHash] = useState(() => window.location.hash)
+  useEffect(() => {
+    const on = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  return hash.replace(/^#/, '') || '/'
+}
+
+function go(path: string) {
+  window.location.hash = path
+  window.scrollTo(0, 0)
+}
+
+function newId() {
+  return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
 function App() {
-  return (
-    <div className="mx-auto flex min-h-svh w-full max-w-3xl flex-col px-screen">
-      <header className="flex items-center gap-3 border-b-4 border-line py-section">
-        <Suitcase />
-        <h1 className="font-heading text-title leading-none font-bold tracking-[0.02em] uppercase">
-          Packing list
-        </h1>
-      </header>
+  const [data, setData] = useState<AppData>(() => loadData())
+  const route = useRoute()
 
-      <main className="flex flex-1 flex-col py-section">
-        <h2 className="font-heading text-category font-bold tracking-[0.02em] uppercase">
-          My trips
-        </h2>
-        <p className="mt-item text-body">Your saved trips will show up here.</p>
-      </main>
-    </div>
-  )
+  useEffect(() => {
+    saveData(data)
+  }, [data])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route])
+
+  function startTrip(t: TripStart) {
+    const trip: Trip = { id: newId(), ...t, items: buildList(t.answers, data.startingLists) }
+    setData((d) => ({ ...d, trips: [...d.trips, trip] }))
+    window.location.replace(`#/trip/${trip.id}`)
+  }
+
+  function toggle(tripId: string, key: string, packed: boolean) {
+    setData((d) => ({ ...d, trips: d.trips.map((t) => (t.id === tripId ? setPacked(t, key, packed) : t)) }))
+  }
+
+  let screen
+  const tripMatch = route.match(/^\/trip\/(.+)$/)
+  if (route === '/new') {
+    screen = <TripQuestions lists={data.startingLists} onDone={startTrip} />
+  } else if (tripMatch) {
+    const trip = data.trips.find((t) => t.id === tripMatch[1])
+    screen = trip ? (
+      <PackingBoard trip={trip} onToggle={(key, packed) => toggle(trip.id, key, packed)} />
+    ) : (
+      <TripsList trips={sortedTrips(data.trips)} onStart={() => go('/new')} notFound />
+    )
+  } else {
+    screen = <TripsList trips={sortedTrips(data.trips)} onStart={() => go('/new')} />
+  }
+
+  return <div className="mx-auto flex min-h-svh w-full max-w-4xl flex-col px-screen">{screen}</div>
 }
 
 export default App

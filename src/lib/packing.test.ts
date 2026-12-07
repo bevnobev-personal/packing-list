@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest'
+import { BUILT_IN_LISTS } from './builtInLists'
+import { daysLabel } from './dates'
+import { buildList, setPacked, stillToPack, tripDays, type Answers, type Trip } from './packing'
+import { STORAGE_KEY, loadData, saveData, sortedTrips } from './storage'
+
+const lists = BUILT_IN_LISTS
+const answers = (over: Partial<Answers> = {}): Answers => ({
+  day: 'warm',
+  night: 'warm',
+  there: 'flying',
+  around: 'walking',
+  activities: [],
+  ...over,
+})
+const find = (items: ReturnType<typeof buildList>, name: string) =>
+  items.filter((i) => i.name.toLowerCase() === name.toLowerCase())
+
+function memoryStore() {
+  const m = new Map<string, string>()
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m }
+}
+
+describe('Always means always', () => {
+  it('puts glasses on a beach trip, under Always', () => {
+    const items = buildList(answers({ day: 'hot', night: 'hot', activities: ['beach'] }), lists)
+    expect(find(items, 'Glasses')).toEqual([expect.objectContaining({ category: 'Always' })])
+  })
+  it('puts every always item first, on every trip', () => {
+    const items = buildList(answers({ there: 'driving', around: 'driving', activities: ['hiking'] }), lists)
+    const first = items.slice(0, lists.always.length)
+    expect(first.map((i) => i.name)).toEqual(lists.always)
+    expect(first.every((i) => i.category === 'Always')).toBe(true)
+  })
+})
+
+describe('No item is on the list twice', () => {
+  it('hot weather and beach give body sunscreen once, under Hot', () => {
+    const items = buildList(answers({ day: 'hot', night: 'hot', activities: ['beach'] }), lists)
+    expect(find(items, 'Body sunscreen')).toEqual([expect.objectContaining({ category: 'Hot' })])
+  })
+  it('never repeats any item, whatever is picked', () => {
+    const all = lists.activities.map((a) => a.id)
+    const items = buildList(answers({ day: 'hot', night: 'cold', there: 'driving', around: 'driving', activities: all }), lists)
+    expect(new Set(items.map((i) => i.key)).size).toBe(items.length)
+  })
+  it('treats differently written names as the same item', () => {
+    const custom = { ...lists, always: ['Glasses'], warm: ['  glasses '] }
+    expect(find(buildList(answers(), custom), 'glasses')).toHaveLength(1)
+  })
+})
+
+describe('Face and body sunscreen are different items', () => {
+  it('face under Always, body under Beach when it is not hot', () => {
+    const items = buildList(answers({ activities: ['beach'] }), lists)
+    expect(find(items, 'Face sunscreen')[0].category).toBe('Always')
+    expect(find(items, 'Body sunscreen')[0].category).toBe('Beach')
+  })
+})
+
+describe('Day and night weather', () => {
+  it('a hot day and a cold night give both Hot and Cold items', () => {
+    const cats = new Set(buildList(answers({ day: 'hot', night: 'cold' }), lists).map((i) => i.category))
+    expect(cats.has('Hot')).toBe(true)
+    expect(cats.has('Cold')).toBe(true)
+  })
+  it('a warm day and a warm night give the Warm items once', () => {
+    const items = buildList(answers({ day: 'warm', night: 'warm' }), lists)
+    expect(items.filter((i) => i.category === 'Warm')).toHaveLength(lists.warm.length)
+    expect(items.some((i) => i.category === 'Cold' || i.category === 'Hot')).toBe(false)
+  })
+  it('keeps the order: Always, weather, getting there, getting around, activities as picked', () => {
+    const items = buildList(answers({ day: 'hot', night: 'cold', activities: ['swimming', 'hiking'] }), lists)
+    const order = [...new Set(items.map((i) => i.category))]
+    expect(order).toEqual(['Always', 'Hot', 'Cold', 'Flying', 'Walking a lot', 'Swimming', 'Hiking'])
+  })
+})
+
+describe('Still to pack counts what is left', () => {
+  it('20 items with 8 packed shows 12', () => {
+    const items = Array.from({ length: 20 }, (_, n) => ({ key: `k${n}`, name: `Item ${n}`, category: 'Always', packed: n < 8 }))
+    expect(stillToPack(items)).toBe(12)
+  })
+  it('a new list starts all unpacked, and ticking then unticking puts the count back', () => {
+    const trip: Trip = { id: 't', name: 'Lisbon', leave: '2027-05-03', back: '2027-05-07', answers: answers(), items: buildList(answers(), lists) }
+    const total = trip.items.length
+    expect(stillToPack(trip.items)).toBe(total)
+    const packed = setPacked(trip, 'glasses', true)
+    expect(stillToPack(packed.items)).toBe(total - 1)
+    expect(stillToPack(setPacked(packed, 'glasses', false).items)).toBe(total)
+  })
+})
+
+describe('Trip length', () => {
+  it('leave May 3, come back May 7 is 5 days', () => {
+    expect(tripDays('2027-05-03', '2027-05-07')).toBe(5)
+  })
+  it('leaving and coming back the same day is 1 day', () => {
+    expect(tripDays('2027-05-03', '2027-05-03')).toBe(1)
+  })
+  it('crosses a month and a clock change correctly', () => {
+    expect(tripDays('2027-03-27', '2027-04-02')).toBe(7)
+  })
+  it('says "1 day" and "5 days"', () => {
+    expect(daysLabel(1)).toBe('1 day')
+    expect(daysLabel(5)).toBe('5 days')
+  })
+  it('coming back before leaving is 0 days', () => {
+    expect(tripDays('2027-05-07', '2027-05-03')).toBe(0)
+  })
+})
+
+describe('Saved in this browser', () => {
+  it('the first time, My starting lists are a copy of the built-in lists and there are no trips', () => {
+    const store = memoryStore()
+    const data = loadData(store)
+    expect(data.trips).toEqual([])
+    expect(data.startingLists).toEqual(BUILT_IN_LISTS)
+    expect(data.startingLists).not.toBe(BUILT_IN_LISTS)
+  })
+  it('a trip and what is packed are still there after a reload', () => {
+    const store = memoryStore()
+    const data = loadData(store)
+    const a = answers({ day: 'hot', night: 'cold', activities: ['beach'] })
+    let trip: Trip = { id: 't1', name: 'Lisbon', leave: '2027-05-03', back: '2027-05-07', answers: a, items: buildList(a, data.startingLists) }
+    trip = setPacked(trip, 'glasses', true)
+    saveData({ ...data, trips: [trip] }, store)
+
+    const reloaded = loadData(store)
+    expect(reloaded.trips).toHaveLength(1)
+    expect(reloaded.trips[0].name).toBe('Lisbon')
+    expect(reloaded.trips[0].items.find((i) => i.key === 'glasses')?.packed).toBe(true)
+    expect(stillToPack(reloaded.trips[0].items)).toBe(trip.items.length - 1)
+  })
+  it('unreadable saved data starts fresh instead of breaking', () => {
+    const store = memoryStore()
+    store.m.set(STORAGE_KEY, '{not json')
+    expect(loadData(store).trips).toEqual([])
+  })
+  it('lists trips by the date I leave', () => {
+    const t = (name: string, leave: string): Trip => ({ id: name, name, leave, back: leave, answers: answers(), items: [] })
+    expect(sortedTrips([t('B', '2027-06-01'), t('A', '2027-05-01')]).map((x) => x.name)).toEqual(['A', 'B'])
+  })
+})
