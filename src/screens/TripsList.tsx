@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import { Suitcase } from '@/components/Suitcase'
 import { AppHeader, Confirm, MainButton, SectionTitle } from '@/components/ui-bits'
 import { stillToPack, tripDays, type Trip } from '@/lib/packing'
 import { daysLabel, formatDates } from '@/lib/dates'
+import { readBackup, type AppData } from '@/lib/storage'
 
 const action =
   'rounded-chip border-[3px] border-ink bg-line px-3 py-1 text-small font-bold uppercase tracking-[0.02em] font-heading'
@@ -11,14 +12,39 @@ export function TripsList({
   trips,
   onStart,
   onDelete,
+  onSaveBackup,
+  onOpenBackup,
   notFound,
 }: {
   trips: Trip[]
   onStart: () => void
   onDelete: (id: string) => void
+  onSaveBackup: () => void
+  onOpenBackup: (data: AppData) => void
   notFound?: boolean
 }) {
   const [deleting, setDeleting] = useState<Trip>()
+  const [opening, setOpening] = useState<{ data: AppData; savedAt?: string }>()
+  const [backupNote, setBackupNote] = useState<string>()
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  async function pickFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // so the same file can be picked again
+    if (!file) return
+    const result = readBackup(await file.text())
+    if ('error' in result) setBackupNote(result.error)
+    else {
+      setBackupNote(undefined)
+      setOpening(result)
+    }
+  }
+
+  const backupSummary = (b: { data: AppData; savedAt?: string }) => {
+    const n = b.data.trips.length
+    const when = b.savedAt ? ` from ${new Date(b.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''
+    return `The backup${when} has ${n === 1 ? '1 trip' : `${n} trips`} and its own My lists. Your trips and My lists on this device will be replaced.`
+  }
   return (
     <>
       <AppHeader
@@ -90,7 +116,47 @@ export function TripsList({
             </MainButton>
           </>
         )}
+
+        <section aria-label="Backup" className="mt-section border-t-4 border-line pt-section">
+          <SectionTitle>Backup</SectionTitle>
+          <p className="mt-1 text-small">Everything is kept in this browser. Save a backup to keep it safe or move it to another device.</p>
+          <div className="mt-item flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={action}
+              onClick={() => {
+                onSaveBackup()
+                setBackupNote('Backup saved. Look for it in your downloads.')
+              }}
+            >
+              Save a backup
+            </button>
+            <button type="button" className={action} onClick={() => fileInput.current?.click()}>
+              Open a backup
+            </button>
+            <input ref={fileInput} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={pickFile} />
+          </div>
+          {backupNote && (
+            <p role="status" className="mt-item text-small font-bold">
+              {backupNote}
+            </p>
+          )}
+        </section>
       </main>
+      {opening && (
+        <Confirm
+          title="This replaces everything on this device"
+          detail={backupSummary(opening)}
+          confirmLabel="Replace"
+          cancelLabel="Keep what's here"
+          onConfirm={() => {
+            onOpenBackup(opening.data)
+            setOpening(undefined)
+            setBackupNote('Backup opened.')
+          }}
+          onCancel={() => setOpening(undefined)}
+        />
+      )}
       {deleting && (
         <Confirm
           title="Delete this trip?"

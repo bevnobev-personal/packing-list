@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { addTypedItem, buildList, changeTrip, copyTrip, deleteTrip, removeItem, setPacked, type Trip } from '@/lib/packing'
-import { loadData, saveData, sortedTrips, type AppData } from '@/lib/storage'
+import { backupFileName, loadData, makeBackup, saveData, sortedTrips, type AppData } from '@/lib/storage'
 import { MyLists } from '@/screens/MyLists'
 import { PackingBoard } from '@/screens/PackingBoard'
 import { TripQuestions, type TripStart } from '@/screens/TripQuestions'
@@ -70,11 +70,22 @@ function App() {
     window.location.replace(`#/trip/${copy.id}`)
   }
 
+  function saveBackup() {
+    const url = URL.createObjectURL(new Blob([makeBackup(data)], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = backupFileName()
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   const list = (notFound?: boolean) => (
     <TripsList
       trips={sortedTrips(data.trips)}
       onStart={() => go('/new')}
       onDelete={(id) => setData((d) => ({ ...d, trips: deleteTrip(d.trips, id) }))}
+      onSaveBackup={saveBackup}
+      onOpenBackup={(d) => setData(d)}
       notFound={notFound}
     />
   )
