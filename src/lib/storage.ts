@@ -1,5 +1,5 @@
 import { BUILT_IN_LISTS } from './builtInLists'
-import type { StartingLists, Trip } from './packing'
+import { ALWAYS_CATEGORY, type StartingLists, type Trip } from './packing'
 
 // Everything is kept in this browser, on this device.
 export const STORAGE_KEY = 'packing-list'
@@ -8,9 +8,13 @@ export const STORAGE_KEY = 'packing-list'
 // saved starting lists are still an untouched copy, so they're swapped for the new built-in ones.
 export const BUILT_IN_LISTS_VERSION = 4
 
+// Bump when saved trips need a one-time fix (see fixTrips).
+export const TRIP_FIXES_VERSION = 1
+
 export interface AppData {
   version: 1
   builtInListsVersion?: number
+  tripFixesVersion?: number
   startingLists: StartingLists
   trips: Trip[]
 }
@@ -21,6 +25,7 @@ function fresh(): AppData {
   return {
     version: 1,
     builtInListsVersion: BUILT_IN_LISTS_VERSION,
+    tripFixesVersion: TRIP_FIXES_VERSION,
     startingLists: structuredClone(BUILT_IN_LISTS),
     trips: [],
   }
@@ -33,16 +38,15 @@ export function loadData(store: Store = localStorage): AppData {
     if (raw) {
       const data = JSON.parse(raw) as AppData
       if (data && data.version === 1 && data.startingLists && Array.isArray(data.trips)) {
-        if ((data.builtInListsVersion ?? 1) < BUILT_IN_LISTS_VERSION) {
-          const upgraded = {
-            ...data,
-            builtInListsVersion: BUILT_IN_LISTS_VERSION,
-            startingLists: structuredClone(BUILT_IN_LISTS),
-          }
-          saveData(upgraded, store)
-          return upgraded
+        let out = data
+        if ((out.builtInListsVersion ?? 1) < BUILT_IN_LISTS_VERSION) {
+          out = { ...out, builtInListsVersion: BUILT_IN_LISTS_VERSION, startingLists: structuredClone(BUILT_IN_LISTS) }
         }
-        return data
+        if ((out.tripFixesVersion ?? 0) < TRIP_FIXES_VERSION) {
+          out = { ...out, tripFixesVersion: TRIP_FIXES_VERSION, trips: out.trips.map(fixTrip) }
+        }
+        if (out !== data) saveData(out, store)
+        return out
       }
     }
   } catch {
@@ -64,4 +68,16 @@ export function saveData(data: AppData, store: Store = localStorage): void {
 /** Trips sorted by the date I leave. */
 export function sortedTrips(trips: Trip[]): Trip[] {
   return [...trips].sort((a, b) => a.leave.localeCompare(b.leave) || a.name.localeCompare(b.name))
+}
+
+const TO_ALWAYS = ['headphones', 'phone charger', 'jewelry']
+
+/** One-time fix for trips saved before my list changes: no boarding pass; headphones, phone charger and jewelry under Always. */
+export function fixTrip(trip: Trip): Trip {
+  const items = trip.items
+    .filter((i) => i.key !== 'boarding pass')
+    .map((i) => (TO_ALWAYS.includes(i.key) ? { ...i, category: ALWAYS_CATEGORY } : i))
+  // keep Always items together at the top, in list order
+  const always = items.filter((i) => i.category === ALWAYS_CATEGORY)
+  return { ...trip, items: [...always, ...items.filter((i) => i.category !== ALWAYS_CATEGORY)] }
 }

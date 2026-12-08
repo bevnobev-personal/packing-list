@@ -42,7 +42,7 @@ Like a bright travel checklist poster: aqua like the travel essentials checklist
 
 - **Background (#93DEDF):** aqua, the whole page. Not for text or buttons.
 - **Text (#111111):** near-black, for headings, items and checkboxes. Never white text on the aqua: it's hard to read.
-- **Primary (#FF7A6B):** coral, for what you act on or finish: the main button, checked boxes, trip answer chips, number badges and the progress bar. Not for body text or large backgrounds.
+- **Primary (#FF7A6B):** coral, for what you act on or finish: the main button, checked boxes, trip answer chips and the progress bar. Not for body text or large backgrounds.
 - **Tag (#F3E6D8):** cream, only for category tags. Not for the page background.
 - **Ink green (#1F3A2E):** text and check marks that sit on coral or cream.
 - **Line (#FFFFFF):** white, for thick dividers and the empty part of the progress bar.
@@ -53,7 +53,7 @@ Oswald in bold uppercase for the trip title, category names and the button. Nuni
 
 ## Shapes
 
-Rounded but bold. Chips are full pills, category tags and the button have softly rounded corners, number badges are small rounded squares. Dividers are thick white lines.
+Rounded but bold. Chips are full pills, category tags and the button have softly rounded corners. Dividers are thick white lines.
 
 ## Icons
 
@@ -61,7 +61,7 @@ Flat drawings like the checklist poster: bold near-black outlines, filled with c
 
 ## Do's and don'ts
 
-- Do number the categories, each on a cream tag with a coral badge.
+- Do put each category on a cream tag (no numbers).
 - Do let coral be the pop: checked items, the button, the progress bar.
 - Do keep it flat: solid colors and thick lines.
 - Do use a simple picture where it says more than words: a small drawing beside every category.

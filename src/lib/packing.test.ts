@@ -159,7 +159,8 @@ describe('Saved in this browser', () => {
     store.m.set(STORAGE_KEY, JSON.stringify({ version: 1, startingLists: { ...BUILT_IN_LISTS, flying: ['Boarding pass'] }, trips: [oldTrip] }))
     const data = loadData(store)
     expect(data.startingLists).toEqual(BUILT_IN_LISTS)
-    expect(data.trips).toEqual([oldTrip])
+    // the trip is kept, with only the one-time fix applied (its boarding pass goes)
+    expect(data.trips).toEqual([{ ...oldTrip, items: [] }])
   })
   it('unreadable saved data starts fresh instead of breaking', () => {
     const store = memoryStore()
@@ -333,5 +334,29 @@ describe('Weather categories are one plain list', () => {
     expect(splitCategory(of('Hot').items, 'Hot').split).toBe(false)
     expect(splitCategory(of('Cold').items, 'Cold').split).toBe(false)
     expect(splitCategory(of('Beach').items, 'Beach').split).toBe(true)
+  })
+})
+
+describe('Trips saved before my list changes get fixed once', () => {
+  it('drops the boarding pass and moves headphones, phone charger and jewelry under Always, keeping what is packed', () => {
+    const store = memoryStore()
+    const old: Trip = {
+      id: 'n', name: 'Nashville', leave: '2027-05-03', back: '2027-05-05', answers: answers(),
+      items: [
+        { key: 'glasses', name: 'Glasses', category: 'Always', packed: false },
+        { key: 'boarding pass', name: 'Boarding pass', category: 'Flying', packed: false },
+        { key: 'headphones', name: 'Headphones', category: 'Flying', packed: true },
+        { key: 'phone charger', name: 'Phone charger', category: 'Flying', packed: false },
+        { key: 'jewelry', name: 'Jewelry', category: 'Nice dinners', packed: false },
+      ],
+    }
+    store.m.set(STORAGE_KEY, JSON.stringify({ version: 1, builtInListsVersion: 4, startingLists: BUILT_IN_LISTS, trips: [old] }))
+    const t = loadData(store).trips[0]
+    expect(t.items.map((i) => [i.name, i.category])).toEqual([
+      ['Glasses', 'Always'], ['Headphones', 'Always'], ['Phone charger', 'Always'], ['Jewelry', 'Always'],
+    ])
+    expect(t.items.find((i) => i.key === 'headphones')?.packed).toBe(true)
+    // only once: a later load leaves the trip alone
+    expect(JSON.parse(store.m.get(STORAGE_KEY)!).tripFixesVersion).toBe(1)
   })
 })

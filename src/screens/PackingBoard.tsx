@@ -178,22 +178,17 @@ function AddField({ group, onAdd }: { group: string; onAdd: (text: string) => st
 
 function Group({
   group,
-  n,
   actions,
   onAdd,
 }: {
   group: BoardGroup
-  n: number
   actions: RowActions
   onAdd: (category: string, text: string) => string | undefined
 }) {
   const typed = group.kind === 'outfit' || group.kind === 'extras'
   return (
     <section aria-label={group.name}>
-      <div className="flex items-center gap-2 rounded-tag bg-tag px-3 py-2">
-        <span className="grid size-7 shrink-0 place-items-center rounded-badge bg-coral font-heading text-category font-bold text-ink-green">
-          {n}
-        </span>
+      <div className="rounded-tag bg-tag px-3 py-2">
         <h2 className="font-heading text-category font-bold tracking-[0.02em] text-ink-green uppercase">{group.name}</h2>
       </div>
       <div className="mt-item">
@@ -340,8 +335,8 @@ export function PackingBoard({
 
       <div className="lg:grid lg:grid-cols-[1fr_280px] lg:gap-10">
         <main className="flex flex-col gap-section pb-10">
-          {groups.map((g, n) => (
-            <Group key={g.name} group={g} n={n + 1} actions={actions} onAdd={onAdd} />
+          {groups.map((g) => (
+            <Group key={g.name} group={g} actions={actions} onAdd={onAdd} />
           ))}
         </main>
         <aside className="hidden lg:block" aria-label="Suitcase">
