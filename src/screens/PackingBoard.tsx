@@ -48,7 +48,7 @@ function CategoryItems({ items, onToggle }: { items: TripItem[]; onToggle: (key:
     list.length > 0 && (
       <div className="mt-item">
         <h3 className="font-heading text-small font-bold tracking-[0.06em] text-ink-green uppercase">{title}</h3>
-        <ItemList items={list} onToggle={onToggle} />
+        <div className="pl-6"><ItemList items={list} onToggle={onToggle} /></div>
       </div>
     )
   return (
