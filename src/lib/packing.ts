@@ -139,15 +139,18 @@ export interface CategoryParts {
   clothes: TripItem[]
   accessories: TripItem[]
   shoes: TripItem[]
-  /** Only categories with clothes are split into Clothes and Accessories. */
+  /** Only non-weather categories with clothes are split into Clothes and Accessories. */
   split: boolean
 }
 
 /** Splits one category's items into Clothes, Accessories and shoes, keeping list order. */
-export function splitCategory(items: TripItem[]): CategoryParts {
+const WEATHER_CATEGORIES = new Set(Object.values(WEATHER_NAMES))
+
+/** Weather categories (Cold, Warm, Hot) stay one plain list; others with clothes split. */
+export function splitCategory(items: TripItem[], category?: string): CategoryParts {
   const of = (kind: ItemKind) => items.filter((i) => (i.kind ?? itemKind(i.name)) === kind)
   const clothes = of('clothes')
-  return { clothes, accessories: of('accessories'), shoes: of('shoes'), split: clothes.length > 0 }
+  return { clothes, accessories: of('accessories'), shoes: of('shoes'), split: clothes.length > 0 && !(category && WEATHER_CATEGORIES.has(category)) }
 }
 
 export const ALWAYS_CATEGORY = 'Always'

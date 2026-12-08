@@ -110,8 +110,8 @@ function ItemList({ items, canRemove, actions }: { items: TripItem[]; canRemove:
   )
 }
 
-function CategoryItems({ items, actions }: { items: TripItem[]; actions: RowActions }) {
-  const parts = splitCategory(items)
+function CategoryItems({ name, items, actions }: { name: string; items: TripItem[]; actions: RowActions }) {
+  const parts = splitCategory(items, name)
   if (!parts.split) return <ItemList items={items} canRemove actions={actions} />
   const sub = (title: string, list: TripItem[]) =>
     list.length > 0 && (
@@ -198,7 +198,7 @@ function Group({
       </div>
       <div className="mt-item">
         {group.kind === 'list' ? (
-          <CategoryItems items={group.items} actions={actions} />
+          <CategoryItems name={group.name} items={group.items} actions={actions} />
         ) : (
           <ItemList items={group.items} canRemove={group.kind !== 'always'} actions={actions} />
         )}

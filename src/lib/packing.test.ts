@@ -325,3 +325,13 @@ describe('Slice 2 is saved', () => {
     expect(back.removed).toEqual(['hiking boots'])
   })
 })
+
+describe('Weather categories are one plain list', () => {
+  it('Hot and Cold have no Clothes or Accessories groups; Beach still does', () => {
+    const g = boardGroups(lisbon())
+    const of = (n: string) => g.find((x) => x.name === n)!
+    expect(splitCategory(of('Hot').items, 'Hot').split).toBe(false)
+    expect(splitCategory(of('Cold').items, 'Cold').split).toBe(false)
+    expect(splitCategory(of('Beach').items, 'Beach').split).toBe(true)
+  })
+})
