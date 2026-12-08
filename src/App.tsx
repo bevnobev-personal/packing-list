@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { addTypedItem, buildList, removeItem, setPacked, type Trip } from '@/lib/packing'
+import { addTypedItem, buildList, changeTrip, copyTrip, deleteTrip, removeItem, setPacked, type Trip } from '@/lib/packing'
 import { loadData, saveData, sortedTrips, type AppData } from '@/lib/storage'
 import { PackingBoard } from '@/screens/PackingBoard'
 import { TripQuestions, type TripStart } from '@/screens/TripQuestions'
 import { TripsList } from '@/screens/TripsList'
 
-// Screens live in the address: #/ (Trips list), #/new (Trip questions), #/trip/<id> (Packing board)
+// Screens live in the address: #/ (Trips list), #/new (Trip questions), #/trip/<id> (Packing board),
+// #/trip/<id>/change and #/trip/<id>/copy (Trip questions, filled in)
 function useRoute() {
   const [hash, setHash] = useState(() => window.location.hash)
   useEffect(() => {
@@ -57,24 +58,66 @@ function App() {
     return error
   }
 
+  function saveChanges(trip: Trip, next: TripStart) {
+    updateTrip(trip.id, (t) => changeTrip(t, next, data.startingLists))
+    window.location.replace(`#/trip/${trip.id}`)
+  }
+
+  function saveCopy(trip: Trip, next: TripStart) {
+    const copy = copyTrip(trip, newId(), next, data.startingLists)
+    setData((d) => ({ ...d, trips: [...d.trips, copy] }))
+    window.location.replace(`#/trip/${copy.id}`)
+  }
+
+  const list = (notFound?: boolean) => (
+    <TripsList
+      trips={sortedTrips(data.trips)}
+      onStart={() => go('/new')}
+      onDelete={(id) => setData((d) => ({ ...d, trips: deleteTrip(d.trips, id) }))}
+      notFound={notFound}
+    />
+  )
+
   let screen
-  const tripMatch = route.match(/^\/trip\/(.+)$/)
+  const tripMatch = route.match(/^\/trip\/([^/]+)(?:\/(change|copy))?$/)
   if (route === '/new') {
     screen = <TripQuestions lists={data.startingLists} onDone={startTrip} />
   } else if (tripMatch) {
     const trip = data.trips.find((t) => t.id === tripMatch[1])
-    screen = trip ? (
+    const mode = tripMatch[2]
+    const details = trip && { name: trip.name, leave: trip.leave, back: trip.back, answers: trip.answers }
+    screen = !trip ? (
+      list(true)
+    ) : mode === 'change' ? (
+      <TripQuestions
+        key={route}
+        lists={data.startingLists}
+        initial={details}
+        title={`Change ${trip.name}`}
+        submitLabel="Save changes"
+        backTo={`#/trip/${trip.id}`}
+        backLabel={`Back to ${trip.name}`}
+        onDone={(next) => saveChanges(trip, next)}
+      />
+    ) : mode === 'copy' ? (
+      <TripQuestions
+        key={route}
+        lists={data.startingLists}
+        initial={{ ...details!, name: `Copy of ${trip.name}`.length <= 60 ? `Copy of ${trip.name}` : trip.name }}
+        title={`Copy ${trip.name}`}
+        submitLabel="Make my copy"
+        onDone={(next) => saveCopy(trip, next)}
+      />
+    ) : (
       <PackingBoard
         trip={trip}
         onToggle={(key, packed) => toggle(trip.id, key, packed)}
         onAdd={(category, text) => addItem(trip, category, text)}
         onRemove={(key) => updateTrip(trip.id, (t) => removeItem(t, key))}
       />
-    ) : (
-      <TripsList trips={sortedTrips(data.trips)} onStart={() => go('/new')} notFound />
     )
   } else {
-    screen = <TripsList trips={sortedTrips(data.trips)} onStart={() => go('/new')} />
+    screen = list()
   }
 
   return <div className="mx-auto flex min-h-svh w-full max-w-4xl flex-col px-screen">{screen}</div>

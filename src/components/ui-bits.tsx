@@ -56,3 +56,63 @@ export function AppHeader({ title, back }: { title: ReactNode; back?: { label: s
     </header>
   )
 }
+
+/** A small confirm box over the page. Escape or "cancel" closes it without doing anything. */
+export function Confirm({
+  title,
+  detail,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+}: {
+  title: string
+  detail?: ReactNode
+  confirmLabel: string
+  cancelLabel: string
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-ink/40 px-screen"
+      onClick={onCancel}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onCancel()
+        if (e.key === 'Tab') {
+          // keep the keyboard inside the box
+          const buttons = [...e.currentTarget.querySelectorAll('button')]
+          const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
+          e.preventDefault()
+          buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus()
+        }
+      }}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm rounded-tag border-4 border-ink bg-tag p-5"
+      >
+        <h2 id="confirm-title" className="font-heading text-2xl font-bold tracking-[0.02em] text-ink-green uppercase">
+          {title}
+        </h2>
+        {detail && <p className="mt-item text-body text-ink-green">{detail}</p>}
+        <div className="mt-section flex flex-wrap gap-3">
+          <MainButton onClick={onConfirm}>
+            {confirmLabel}
+          </MainButton>
+          <button
+            type="button"
+            autoFocus
+            onClick={onCancel}
+            className="rounded-button border-4 border-ink bg-line px-6 py-3 font-heading text-lg font-bold tracking-[0.02em] uppercase"
+          >
+            {cancelLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

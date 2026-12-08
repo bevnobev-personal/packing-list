@@ -34,15 +34,31 @@ function Question({ title, children, error }: { title: string; children: ReactNo
   )
 }
 
-export function TripQuestions({ lists, onDone }: { lists: StartingLists; onDone: (t: TripStart) => void }) {
-  const [name, setName] = useState('')
-  const [leave, setLeave] = useState('')
-  const [back, setBack] = useState('')
-  const [day, setDay] = useState<Weather>()
-  const [night, setNight] = useState<Weather>()
-  const [there, setThere] = useState<GettingThere>()
-  const [around, setAround] = useState<GettingAround>()
-  const [activities, setActivities] = useState<string[]>([])
+export function TripQuestions({
+  lists,
+  onDone,
+  initial,
+  title = 'New trip',
+  submitLabel = 'Make my list',
+  backTo = '#/',
+  backLabel = 'My trips',
+}: {
+  lists: StartingLists
+  onDone: (t: TripStart) => void
+  initial?: TripStart
+  title?: string
+  submitLabel?: string
+  backTo?: string
+  backLabel?: string
+}) {
+  const [name, setName] = useState(initial?.name ?? '')
+  const [leave, setLeave] = useState(initial?.leave ?? '')
+  const [back, setBack] = useState(initial?.back ?? '')
+  const [day, setDay] = useState<Weather | undefined>(initial?.answers.day)
+  const [night, setNight] = useState<Weather | undefined>(initial?.answers.night)
+  const [there, setThere] = useState<GettingThere | undefined>(initial?.answers.there)
+  const [around, setAround] = useState<GettingAround | undefined>(initial?.answers.around)
+  const [activities, setActivities] = useState<string[]>(initial?.answers.activities ?? [])
   const [tried, setTried] = useState(false)
   const [sent, setSent] = useState(false)
 
@@ -76,8 +92,8 @@ export function TripQuestions({ lists, onDone }: { lists: StartingLists; onDone:
   return (
     <>
       <AppHeader
-        back={{ label: 'My trips', href: '#/' }}
-        title={<h1 className="font-heading text-title leading-none font-bold tracking-[0.02em] uppercase">New trip</h1>}
+        back={{ label: backLabel, href: backTo }}
+        title={<h1 className="font-heading text-title leading-none font-bold tracking-[0.02em] uppercase">{title}</h1>}
       />
       <form onSubmit={submit} noValidate className="flex flex-col pb-10">
         <div className="border-b-4 border-line py-section">
@@ -149,9 +165,9 @@ export function TripQuestions({ lists, onDone }: { lists: StartingLists; onDone:
         </Question>
 
         <MainButton type="submit" disabled={sent} className="mt-section self-start">
-          Make my list
+          {submitLabel}
         </MainButton>
-        {tried && !ok && <p className="mt-item text-small font-bold">Some answers are missing above.</p>}
+        {tried && !ok && <p className="mt-item text-small font-bold">Check the answers above.</p>}
       </form>
     </>
   )

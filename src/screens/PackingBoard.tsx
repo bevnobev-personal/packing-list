@@ -285,7 +285,12 @@ export function PackingBoard({
               <h1 className="font-heading text-title leading-none font-bold tracking-[0.02em] break-words uppercase">
                 {trip.name}, {daysLabel(days)}
               </h1>
-              <p className="mt-1 text-small">{formatDates(trip.leave, trip.back)}</p>
+              <p className="mt-1 text-small">
+                {formatDates(trip.leave, trip.back)} ·{' '}
+                <a href={`#/trip/${trip.id}/change`} className="font-bold underline underline-offset-4">
+                  Change trip
+                </a>
+              </p>
             </div>
           </div>
         }

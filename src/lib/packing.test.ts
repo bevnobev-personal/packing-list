@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_LISTS } from './builtInLists'
 import { daysLabel } from './dates'
-import { addTypedItem, boardGroups, buildList, removeItem, setPacked, splitCategory, itemKind, stillToPack, tripDays, type Answers, type Trip } from './packing'
+import { addTypedItem, boardGroups, buildList, changeTrip, copyTrip, deleteTrip, removeItem, setPacked, splitCategory, itemKind, stillToPack, tripDays, type Answers, type Trip } from './packing'
 import { STORAGE_KEY, loadData, saveData, sortedTrips } from './storage'
 
 const lists = BUILT_IN_LISTS
@@ -358,5 +358,119 @@ describe('Trips saved before my list changes get fixed once', () => {
     expect(t.items.find((i) => i.key === 'headphones')?.packed).toBe(true)
     // only once: a later load leaves the trip alone
     expect(JSON.parse(store.m.get(STORAGE_KEY)!).tripFixesVersion).toBe(1)
+  })
+})
+
+// ---- Slice 3: Change, copy and delete trips ----
+const details = (t: Trip) => ({ name: t.name, leave: t.leave, back: t.back, answers: t.answers })
+const beachTrip = (): Trip => {
+  const a = answers({ day: 'hot', night: 'cold', activities: ['beach'] })
+  return { id: 'l', name: 'Lisbon', leave: '2027-05-03', back: '2027-05-07', answers: a, items: buildList(a, lists) }
+}
+const packAll = (t: Trip) => t.items.reduce((acc, i) => setPacked(acc, i.key, true), t)
+const item = (t: Trip, name: string) => t.items.find((i) => i.name === name)
+
+describe('Changing answers', () => {
+  it('hiking items appear unpacked; beach items go even if packed; the rest stays packed', () => {
+    const t = packAll(beachTrip())
+    const next = changeTrip(t, { ...details(t), answers: { ...t.answers, activities: ['hiking'] } }, lists)
+    expect(item(next, 'Daypack')?.packed).toBe(false)
+    expect(item(next, 'Hiking boots')?.packed).toBe(false)
+    expect(item(next, 'Beach towel')).toBeUndefined()
+    expect(item(next, 'Flip-flops')).toBeUndefined()
+    expect(item(next, 'Glasses')?.packed).toBe(true)
+    expect(item(next, 'Sun hat')?.packed).toBe(true)
+    expect(stillToPack(next.items)).toBe(next.items.filter((i) => !i.packed).length)
+  })
+  it('an item both beach and hot add stays when beach goes (body sunscreen, under Hot)', () => {
+    const t = packAll(beachTrip())
+    const next = changeTrip(t, { ...details(t), answers: { ...t.answers, activities: [] } }, lists)
+    expect(item(next, 'Body sunscreen')).toEqual(expect.objectContaining({ category: 'Hot', packed: true }))
+  })
+  it('an item that moves to another category keeps its tick (walking shoes from city walking, then walking a lot)', () => {
+    const a = answers({ around: 'driving', activities: ['city-walking'] })
+    let t: Trip = { ...beachTrip(), answers: a, items: buildList(a, lists) }
+    t = setPacked(t, 'comfortable walking shoes', true)
+    const next = changeTrip(t, { ...details(t), answers: { ...a, around: 'walking', activities: [] } }, lists)
+    expect(item(next, 'Comfortable walking shoes')?.packed).toBe(true)
+  })
+  it('changing the name and dates is saved on the trip', () => {
+    const t = beachTrip()
+    const next = changeTrip(t, { ...details(t), name: 'Lisboa', leave: '2027-05-04', back: '2027-05-09' }, lists)
+    expect([next.name, next.leave, next.back]).toEqual(['Lisboa', '2027-05-04', '2027-05-09'])
+  })
+  it('the order follows the answers: a new activity comes after the others, Extras still last', () => {
+    const t = beachTrip()
+    const next = changeTrip(t, { ...details(t), answers: { ...t.answers, activities: ['beach', 'swimming'] } }, lists)
+    const n = boardGroups(next).map((g) => g.name)
+    expect(n.slice(-3)).toEqual(['Beach', 'Swimming', 'Extras'])
+  })
+  it('an item from an older starting list stays while its category is still picked', () => {
+    const t = { ...beachTrip(), items: [...beachTrip().items, { key: 'beanie', name: 'Beanie', category: 'Cold', from: 'Cold', packed: true }] }
+    const next = changeTrip(t, { ...details(t), answers: { ...t.answers, activities: ['hiking'] } }, lists)
+    expect(item(next, 'Beanie')?.packed).toBe(true)
+  })
+})
+
+describe('Removed stays removed', () => {
+  it('boots removed, then beach added, boots stay off', () => {
+    const a = answers({ activities: ['hiking'] })
+    let t: Trip = { ...beachTrip(), answers: a, items: buildList(a, lists) }
+    t = removeItem(t, 'hiking boots')
+    const next = changeTrip(t, { ...details(t), answers: { ...a, activities: ['hiking', 'beach'] } }, lists)
+    expect(item(next, 'Hiking boots')).toBeUndefined()
+    expect(item(next, 'Beach towel')).toBeDefined()
+  })
+})
+
+describe('Changing dates', () => {
+  it('changes the number of outfit groups', () => {
+    const t = beachTrip()
+    const longer = changeTrip(t, { ...details(t), back: '2027-05-09' }, lists)
+    expect(boardGroups(longer).filter((g) => g.name.startsWith('Outfit day'))).toHaveLength(7)
+  })
+  it("shortening a trip moves the removed days' clothes into Extra outfits", () => {
+    let t = addTypedItem(beachTrip(), 'Outfit day 5', 'linen shirt', 'a').trip
+    t = addTypedItem(t, 'Outfit day 1', 'shorts', 'b').trip
+    t = addTypedItem(t, 'Extras', 'wedding gift', 'c').trip
+    const shorter = changeTrip(t, { ...details(t), back: '2027-05-06' }, lists)
+    const g = boardGroups(shorter)
+    expect(g.filter((x) => x.name.startsWith('Outfit day'))).toHaveLength(4)
+    expect(g.find((x) => x.name === 'Extra outfits')!.items.map((i) => i.name)).toEqual(['linen shirt'])
+    expect(g.find((x) => x.name === 'Outfit day 1')!.items.map((i) => i.name)).toEqual(['shorts'])
+    expect(g.find((x) => x.name === 'Extras')!.items.map((i) => i.name)).toEqual(['wedding gift'])
+  })
+})
+
+describe('A copy starts fresh', () => {
+  it("Porto has Lisbon's answers and items, all unpacked; Lisbon is unchanged", () => {
+    let l = addTypedItem(beachTrip(), 'Outfit day 1', 'shorts', 'a').trip
+    l = removeItem(packAll(l), 'flip-flops')
+    const porto = copyTrip(l, 'p', { ...details(l), name: 'Porto' }, lists)
+    expect(porto.id).toBe('p')
+    expect(porto.name).toBe('Porto')
+    expect(porto.answers).toEqual(l.answers)
+    expect(porto.items.map((i) => i.name).sort()).toEqual(l.items.map((i) => i.name).sort())
+    expect(porto.items.every((i) => !i.packed)).toBe(true)
+    expect(l.items.every((i) => i.packed)).toBe(true)
+  })
+  it('a copy picks up what I have added to My lists since', () => {
+    const l = beachTrip()
+    const mine = { ...lists, cold: [...lists.cold, 'Rain jacket'] }
+    expect(item(copyTrip(l, 'p', details(l), mine), 'Rain jacket')).toBeDefined()
+    expect(item(l, 'Rain jacket')).toBeUndefined()
+  })
+})
+
+describe('Deleting and sorting trips', () => {
+  it('deleting takes away only that trip', () => {
+    const a = beachTrip()
+    const b = { ...beachTrip(), id: 'p', name: 'Porto' }
+    expect(deleteTrip([a, b], 'p')).toEqual([a])
+  })
+  it('a second trip that leaves earlier sorts first', () => {
+    const a = beachTrip()
+    const b = { ...beachTrip(), id: 'n', name: 'Nashville', leave: '2027-03-01', back: '2027-03-03' }
+    expect(sortedTrips([a, b]).map((t) => t.name)).toEqual(['Nashville', 'Lisbon'])
   })
 })

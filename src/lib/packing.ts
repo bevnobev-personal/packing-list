@@ -37,6 +37,7 @@ export interface TripItem {
   name: string
   category: string
   kind?: ItemKind // older saved items don't have one; worked out from the name
+  from?: string // the category that added it (shoes sit under Shoes but come from Hot, Hiking...)
   packed: boolean
 }
 
@@ -92,7 +93,7 @@ export function buildList(answers: Answers, lists: StartingLists): TripItem[] {
       if (!key || seen.has(key)) continue
       seen.add(key)
       const kind = itemKind(name)
-      items.push({ key, name, category: kind === 'shoes' ? SHOES_CATEGORY : cat.name, kind, packed: false })
+      items.push({ key, name, category: kind === 'shoes' ? SHOES_CATEGORY : cat.name, kind, from: cat.name, packed: false })
     }
   }
   return items
@@ -234,4 +235,66 @@ export function removeItem(trip: Trip, key: string): Trip {
     items: trip.items.filter((i) => i.key !== key),
     removed: typed ? trip.removed : [...new Set([...(trip.removed ?? []), key])],
   }
+}
+
+export interface TripDetails {
+  name: string
+  leave: string
+  back: string
+  answers: Answers
+}
+
+const isTyped = (i: TripItem) => i.key.startsWith('typed:')
+
+/**
+ * Changes a trip's name, dates and answers. New answers add their items unpacked; removed answers take
+ * their items off, packed or not; everything else stays as it was. Items I removed stay off. Shortening the
+ * trip moves the clothes from outfit days that go away into Extra outfits.
+ */
+export function changeTrip(trip: Trip, next: TripDetails, lists: StartingLists): Trip {
+  const removed = new Set(trip.removed ?? [])
+  const cats = categoriesFor(next.answers, lists).map((c) => c.name)
+  const built = buildList(next.answers, lists).filter((i) => !removed.has(i.key))
+  const builtKeys = new Set(built.map((i) => i.key))
+
+  const kept: TripItem[] = []
+  for (const item of trip.items) {
+    if (isTyped(item)) continue
+    const source = item.from ?? item.category
+    if (item.category === ALWAYS_CATEGORY || cats.includes(source) || builtKeys.has(item.key)) {
+      const fresh = built.find((b) => b.key === item.key)
+      // an item that now comes from a different category moves there, keeping its tick
+      kept.push(cats.includes(source) || !fresh ? item : { ...fresh, packed: item.packed })
+    }
+  }
+  const have = new Set(kept.map((i) => i.key))
+  const listItems = [...kept, ...built.filter((b) => !have.has(b.key))]
+  // order by the categories as answered (stable, so items keep their order within a category)
+  const rank = (i: TripItem) => {
+    const n = cats.indexOf(i.category === ALWAYS_CATEGORY ? ALWAYS_CATEGORY : (i.from ?? i.category))
+    return n === -1 ? cats.length : n
+  }
+  listItems.sort((a, b) => rank(a) - rank(b))
+
+  const days = Math.max(tripDays(next.leave, next.back), 1)
+  const typed = trip.items.filter(isTyped).map((i) => {
+    const m = /^Outfit day (\d+)$/.exec(i.category)
+    return m && Number(m[1]) > days ? { ...i, category: EXTRA_OUTFITS } : i
+  })
+
+  return { ...trip, name: next.name, leave: next.leave, back: next.back, answers: next.answers, items: [...listItems, ...typed] }
+}
+
+/** A copy starts fresh: same answers and items (outfits and Extras too), everything unpacked. */
+export function copyTrip(trip: Trip, id: string, next: TripDetails, lists: StartingLists): Trip {
+  const fresh: Trip = {
+    ...structuredClone(trip),
+    id,
+    items: trip.items.map((i) => ({ ...i, packed: false })),
+  }
+  return changeTrip(fresh, next, lists)
+}
+
+export function deleteTrip(trips: Trip[], id: string): Trip[] {
+  return trips.filter((t) => t.id !== id)
 }

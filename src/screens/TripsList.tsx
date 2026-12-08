@@ -1,9 +1,24 @@
+import { useState } from 'react'
 import { Suitcase } from '@/components/Suitcase'
-import { AppHeader, MainButton, SectionTitle } from '@/components/ui-bits'
+import { AppHeader, Confirm, MainButton, SectionTitle } from '@/components/ui-bits'
 import { stillToPack, tripDays, type Trip } from '@/lib/packing'
 import { daysLabel, formatDates } from '@/lib/dates'
 
-export function TripsList({ trips, onStart, notFound }: { trips: Trip[]; onStart: () => void; notFound?: boolean }) {
+const action =
+  'rounded-chip border-[3px] border-ink bg-line px-3 py-1 text-small font-bold uppercase tracking-[0.02em] font-heading'
+
+export function TripsList({
+  trips,
+  onStart,
+  onDelete,
+  notFound,
+}: {
+  trips: Trip[]
+  onStart: () => void
+  onDelete: (id: string) => void
+  notFound?: boolean
+}) {
+  const [deleting, setDeleting] = useState<Trip>()
   return (
     <>
       <AppHeader
@@ -36,8 +51,8 @@ export function TripsList({ trips, onStart, notFound }: { trips: Trip[]; onStart
               {trips.map((t) => {
                 const left = stillToPack(t.items)
                 return (
-                  <li key={t.id} className="border-b-4 border-line">
-                    <a href={`#/trip/${t.id}`} className="flex items-center justify-between gap-3 py-3">
+                  <li key={t.id} className="border-b-4 border-line pb-3">
+                    <a href={`#/trip/${t.id}`} className="flex items-center justify-between gap-3 pt-3 pb-2">
                       <span className="min-w-0">
                         <span className="block truncate font-heading text-xl font-bold tracking-[0.02em] uppercase">
                           {t.name}
@@ -50,6 +65,17 @@ export function TripsList({ trips, onStart, notFound }: { trips: Trip[]; onStart
                         {left === 0 ? 'Packed' : `${left} to pack`}
                       </span>
                     </a>
+                    <div className="flex flex-wrap gap-2">
+                      <a href={`#/trip/${t.id}/change`} className={action} aria-label={`Change ${t.name}`}>
+                        Change
+                      </a>
+                      <a href={`#/trip/${t.id}/copy`} className={action} aria-label={`Copy ${t.name}`}>
+                        Copy
+                      </a>
+                      <button type="button" onClick={() => setDeleting(t)} className={action} aria-label={`Delete ${t.name}`}>
+                        Delete
+                      </button>
+                    </div>
                   </li>
                 )
               })}
@@ -60,6 +86,19 @@ export function TripsList({ trips, onStart, notFound }: { trips: Trip[]; onStart
           </>
         )}
       </main>
+      {deleting && (
+        <Confirm
+          title="Delete this trip?"
+          detail={`${deleting.name} and everything packed for it will be gone.`}
+          confirmLabel="Delete"
+          cancelLabel="Keep it"
+          onConfirm={() => {
+            onDelete(deleting.id)
+            setDeleting(undefined)
+          }}
+          onCancel={() => setDeleting(undefined)}
+        />
+      )}
     </>
   )
 }
