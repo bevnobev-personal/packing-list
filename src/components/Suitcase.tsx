@@ -4,9 +4,13 @@ export function Suitcase({ className = 'h-12 w-14', open = false }: { className?
   if (open) {
     return (
       <svg viewBox="0 0 64 56" className={`shrink-0 ${className}`} aria-hidden="true">
-        <path d="M8 22 L14 4 H50 L56 22" fill="#FF7A6B" stroke="#111111" strokeWidth="4" strokeLinejoin="round" />
-        <rect x="4" y="22" width="56" height="30" rx="7" fill="#FF7A6B" stroke="#111111" strokeWidth="4" />
-        <rect x="10" y="22" width="44" height="12" rx="3" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
+        {/* lid, tipped back on its hinge: its white lining faces you */}
+        <path d="M9 28 L3 4 H61 L55 28 Z" fill="#FF7A6B" stroke="#111111" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M14 24 L10 8 H54 L50 24 Z" fill="#FFFFFF" stroke="#111111" strokeWidth="2.5" strokeLinejoin="round" />
+        {/* the case, open at the top, with the same white straps as the closed suitcase */}
+        <rect x="4" y="28" width="56" height="24" rx="6" fill="#FF7A6B" stroke="#111111" strokeWidth="4" />
+        <rect x="18" y="28" width="6" height="24" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
+        <rect x="40" y="28" width="6" height="24" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
       </svg>
     )
   }
