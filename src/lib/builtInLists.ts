@@ -30,3 +30,11 @@ export const BUILT_IN_LISTS: StartingLists = {
     { id: 'business-meetings', name: 'Business meetings', items: ['Laptop', 'Laptop charger', 'Work outfit', 'Notebook'] },
   ],
 }
+
+// Which built-in items are clothes and which are shoes. Anything else is an accessory.
+export const BUILT_IN_CLOTHES = [
+  'Warm coat', 'Sweater', 'Scarf', 'Gloves', 'Beanie', 'Thermal layer',
+  'Light jacket', 'Long-sleeve top', 'Jeans', 'Sun hat',
+  'Swimsuit', 'Rain shell', 'Dinner outfit', 'Work outfit',
+]
+export const BUILT_IN_SHOES = ['Sandals', 'Flip-flops', 'Hiking boots', 'Comfortable walking shoes', 'Dress shoes']

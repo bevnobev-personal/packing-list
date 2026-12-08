@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_LISTS } from './builtInLists'
 import { daysLabel } from './dates'
-import { buildList, setPacked, stillToPack, tripDays, type Answers, type Trip } from './packing'
+import { buildList, setPacked, splitCategory, itemKind, stillToPack, tripDays, type Answers, type Trip } from './packing'
 import { STORAGE_KEY, loadData, saveData, sortedTrips } from './storage'
 
 const lists = BUILT_IN_LISTS
@@ -168,5 +168,31 @@ describe('Saved in this browser', () => {
   it('lists trips by the date I leave', () => {
     const t = (name: string, leave: string): Trip => ({ id: name, name, leave, back: leave, answers: answers(), items: [] })
     expect(sortedTrips([t('B', '2027-06-01'), t('A', '2027-05-01')]).map((x) => x.name)).toEqual(['A', 'B'])
+  })
+})
+
+describe('Clothes and accessories under each category', () => {
+  const inCat = (items: ReturnType<typeof buildList>, c: string) => items.filter((i) => i.category === c)
+  it('Hot splits into Clothes (sun hat) and Accessories (body sunscreen, water bottle); sandals are shoes', () => {
+    const parts = splitCategory(inCat(buildList(answers({ day: 'hot', night: 'hot' }), lists), 'Hot'))
+    expect(parts.split).toBe(true)
+    expect(parts.clothes.map((i) => i.name)).toEqual(['Sun hat'])
+    expect(parts.accessories.map((i) => i.name)).toEqual(['Body sunscreen', 'Water bottle'])
+    expect(parts.shoes.map((i) => i.name)).toEqual(['Sandals'])
+  })
+  it('a category with no clothes, like Always or Flying, is not split', () => {
+    const items = buildList(answers(), lists)
+    expect(splitCategory(inCat(items, 'Always')).split).toBe(false)
+    expect(splitCategory(inCat(items, 'Flying')).split).toBe(false)
+  })
+  it('activities split too: Beach has a swimsuit under Clothes', () => {
+    const parts = splitCategory(inCat(buildList(answers({ activities: ['beach'] }), lists), 'Beach'))
+    expect(parts.clothes.map((i) => i.name)).toEqual(['Swimsuit'])
+    expect(parts.shoes.map((i) => i.name)).toEqual(['Flip-flops'])
+  })
+  it('older saved items without a kind are sorted by name', () => {
+    expect(itemKind('Warm coat')).toBe('clothes')
+    expect(itemKind('Hiking boots')).toBe('shoes')
+    expect(splitCategory([{ key: 'jeans', name: 'Jeans', category: 'Warm', packed: false }]).clothes).toHaveLength(1)
   })
 })

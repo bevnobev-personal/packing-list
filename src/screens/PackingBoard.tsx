@@ -1,7 +1,7 @@
 import { Suitcase } from '@/components/Suitcase'
 import { AppHeader, SectionTitle } from '@/components/ui-bits'
 import { daysLabel, formatDates } from '@/lib/dates'
-import { groupByCategory, stillToPack, tripDays, type Trip } from '@/lib/packing'
+import { groupByCategory, splitCategory, stillToPack, tripDays, type Trip, type TripItem } from '@/lib/packing'
 
 function Checkbox({ checked }: { checked: boolean }) {
   return (
@@ -17,6 +17,46 @@ function Checkbox({ checked }: { checked: boolean }) {
         </svg>
       )}
     </span>
+  )
+}
+
+function ItemList({ items, onToggle }: { items: TripItem[]; onToggle: (key: string, packed: boolean) => void }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item.key} className="border-b-2 border-line last:border-b-0">
+          <label className="flex cursor-pointer items-center gap-3 py-2">
+            <input
+              type="checkbox"
+              className="sr-only"
+              checked={item.packed}
+              onChange={(e) => onToggle(item.key, e.target.checked)}
+            />
+            <Checkbox checked={item.packed} />
+            <span className={`text-body ${item.packed ? 'line-through decoration-2' : ''}`}>{item.name}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function CategoryItems({ items, onToggle }: { items: TripItem[]; onToggle: (key: string, packed: boolean) => void }) {
+  const parts = splitCategory(items)
+  if (!parts.split) return <div className="mt-item"><ItemList items={items} onToggle={onToggle} /></div>
+  const sub = (title: string, list: TripItem[]) =>
+    list.length > 0 && (
+      <div className="mt-item">
+        <h3 className="font-heading text-small font-bold tracking-[0.06em] text-ink-green uppercase">{title}</h3>
+        <ItemList items={list} onToggle={onToggle} />
+      </div>
+    )
+  return (
+    <>
+      {sub('Clothes', parts.clothes)}
+      {sub('Accessories', parts.accessories)}
+      {parts.shoes.length > 0 && <div className="mt-item"><ItemList items={parts.shoes} onToggle={onToggle} /></div>}
+    </>
   )
 }
 
@@ -73,22 +113,7 @@ export function PackingBoard({ trip, onToggle }: { trip: Trip; onToggle: (key: s
               </span>
               <h2 className="font-heading text-category font-bold tracking-[0.02em] text-ink-green uppercase">{g.name}</h2>
             </div>
-            <ul className="mt-item">
-              {g.items.map((item) => (
-                <li key={item.key} className="border-b-2 border-line last:border-b-0">
-                  <label className="flex cursor-pointer items-center gap-3 py-2">
-                    <input
-                      type="checkbox"
-                      className="sr-only"
-                      checked={item.packed}
-                      onChange={(e) => onToggle(item.key, e.target.checked)}
-                    />
-                    <Checkbox checked={item.packed} />
-                    <span className={`text-body ${item.packed ? 'line-through decoration-2' : ''}`}>{item.name}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
+            <CategoryItems items={g.items} onToggle={onToggle} />
           </section>
         ))}
       </main>

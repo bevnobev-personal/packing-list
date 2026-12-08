@@ -1,3 +1,5 @@
+import { BUILT_IN_CLOTHES, BUILT_IN_SHOES } from './builtInLists'
+
 // The list builder: turns a trip's answers into its packing list.
 
 export type Weather = 'cold' | 'warm' | 'hot'
@@ -34,8 +36,11 @@ export interface TripItem {
   key: string
   name: string
   category: string
+  kind?: ItemKind // older saved items don't have one; worked out from the name
   packed: boolean
 }
+
+export type ItemKind = 'clothes' | 'accessories' | 'shoes'
 
 export interface Trip {
   id: string
@@ -85,7 +90,7 @@ export function buildList(answers: Answers, lists: StartingLists): TripItem[] {
       const key = itemKey(name)
       if (!key || seen.has(key)) continue
       seen.add(key)
-      items.push({ key, name, category: cat.name, packed: false })
+      items.push({ key, name, category: cat.name, kind: itemKind(name), packed: false })
     }
   }
   return items
@@ -117,4 +122,28 @@ export function groupByCategory(items: TripItem[]): { name: string; items: TripI
 
 export function setPacked(trip: Trip, key: string, packed: boolean): Trip {
   return { ...trip, items: trip.items.map((i) => (i.key === key ? { ...i, packed } : i)) }
+}
+
+const CLOTHES = new Set(BUILT_IN_CLOTHES.map(itemKey))
+const SHOES = new Set(BUILT_IN_SHOES.map(itemKey))
+
+/** Clothes, shoes, or (anything else) an accessory. */
+export function itemKind(name: string): ItemKind {
+  const k = itemKey(name)
+  return CLOTHES.has(k) ? 'clothes' : SHOES.has(k) ? 'shoes' : 'accessories'
+}
+
+export interface CategoryParts {
+  clothes: TripItem[]
+  accessories: TripItem[]
+  shoes: TripItem[]
+  /** Only categories with clothes are split into Clothes and Accessories. */
+  split: boolean
+}
+
+/** Splits one category's items into Clothes, Accessories and shoes, keeping list order. */
+export function splitCategory(items: TripItem[]): CategoryParts {
+  const of = (kind: ItemKind) => items.filter((i) => (i.kind ?? itemKind(i.name)) === kind)
+  const clothes = of('clothes')
+  return { clothes, accessories: of('accessories'), shoes: of('shoes'), split: clothes.length > 0 }
 }
