@@ -215,8 +215,8 @@ const lisbon = (): Trip => ({ id: 'l', name: 'Lisbon', leave: '2027-05-03', back
 const names = (t: Trip) => boardGroups(t).map((g) => g.name)
 
 describe('One outfit group per day', () => {
-  it('a 5-day trip has Outfit day 1 to 5 and Extra outfits, right after Always', () => {
-    expect(names(lisbon()).slice(0, 7)).toEqual(['Always', 'Outfit day 1', 'Outfit day 2', 'Outfit day 3', 'Outfit day 4', 'Outfit day 5', 'Extra outfits'])
+  it('a 5-day trip (day 1 is travel) has Outfit day 1 to 4 and Extra outfits, right after Always', () => {
+    expect(names(lisbon()).slice(0, 6)).toEqual(['Always', 'Outfit day 1', 'Outfit day 2', 'Outfit day 3', 'Outfit day 4', 'Extra outfits'])
   })
   it('a 1-day trip has one outfit day', () => {
     expect(names({ ...lisbon(), back: '2027-05-03' }).filter((n) => n.startsWith('Outfit'))).toEqual(['Outfit day 1'])
@@ -245,7 +245,7 @@ describe('One outfit group per day', () => {
 describe('Category order', () => {
   it('Always, outfit days, Extra outfits, Shoes, the rest as picked, Extras last', () => {
     expect(names(lisbon())).toEqual([
-      'Always', 'Outfit day 1', 'Outfit day 2', 'Outfit day 3', 'Outfit day 4', 'Outfit day 5', 'Extra outfits',
+      'Always', 'Outfit day 1', 'Outfit day 2', 'Outfit day 3', 'Outfit day 4', 'Extra outfits',
       'Shoes', 'Hot', 'Cold', 'Flying', 'Walking a lot', 'Beach', 'Hiking', 'Extras',
     ])
   })
@@ -427,15 +427,15 @@ describe('Changing dates', () => {
   it('changes the number of outfit groups', () => {
     const t = beachTrip()
     const longer = changeTrip(t, { ...details(t), back: '2027-05-09' }, lists)
-    expect(boardGroups(longer).filter((g) => g.name.startsWith('Outfit day'))).toHaveLength(7)
+    expect(boardGroups(longer).filter((g) => g.name.startsWith('Outfit day'))).toHaveLength(6)
   })
   it("shortening a trip moves the removed days' clothes into Extra outfits", () => {
-    let t = addTypedItem(beachTrip(), 'Outfit day 5', 'linen shirt', 'a').trip
+    let t = addTypedItem(beachTrip(), 'Outfit day 4', 'linen shirt', 'a').trip
     t = addTypedItem(t, 'Outfit day 1', 'shorts', 'b').trip
     t = addTypedItem(t, 'Extras', 'wedding gift', 'c').trip
     const shorter = changeTrip(t, { ...details(t), back: '2027-05-06' }, lists)
     const g = boardGroups(shorter)
-    expect(g.filter((x) => x.name.startsWith('Outfit day'))).toHaveLength(4)
+    expect(g.filter((x) => x.name.startsWith('Outfit day'))).toHaveLength(3)
     expect(g.find((x) => x.name === 'Extra outfits')!.items.map((i) => i.name)).toEqual(['linen shirt'])
     expect(g.find((x) => x.name === 'Outfit day 1')!.items.map((i) => i.name)).toEqual(['shorts'])
     expect(g.find((x) => x.name === 'Extras')!.items.map((i) => i.name)).toEqual(['wedding gift'])
@@ -472,5 +472,15 @@ describe('Deleting and sorting trips', () => {
     const a = beachTrip()
     const b = { ...beachTrip(), id: 'n', name: 'Nashville', leave: '2027-03-01', back: '2027-03-03' }
     expect(sortedTrips([a, b]).map((t) => t.name)).toEqual(['Nashville', 'Lisbon'])
+  })
+})
+
+describe('Outfit days start the day after I arrive', () => {
+  it('May 3 to May 7 is 5 days and 4 outfit days; a 2-day trip has 1; a 1-day trip still has 1', async () => {
+    const { outfitDays } = await import('./packing')
+    expect(tripDays('2027-05-03', '2027-05-07')).toBe(5)
+    expect(outfitDays('2027-05-03', '2027-05-07')).toBe(4)
+    expect(outfitDays('2027-05-03', '2027-05-04')).toBe(1)
+    expect(outfitDays('2027-05-03', '2027-05-03')).toBe(1)
   })
 })

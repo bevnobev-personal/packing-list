@@ -160,6 +160,11 @@ export const SHOES_CATEGORY = 'Shoes'
 export const EXTRA_OUTFITS = 'Extra outfits'
 export const EXTRAS = 'Extras'
 export const outfitDayName = (n: number) => `Outfit day ${n}`
+
+/** The day I leave is a travel day, so outfit days start the day after I arrive. May 3 to May 7: 4 outfit days. */
+export function outfitDays(leave: string, back: string): number {
+  return Math.max(tripDays(leave, back) - 1, 1)
+}
 const OUTFIT_DAY = /^Outfit day \d+$/
 
 export type GroupKind = 'always' | 'outfit' | 'shoes' | 'list' | 'extras'
@@ -197,7 +202,7 @@ export function boardGroups(trip: Trip): BoardGroup[] {
     if (always || items.length) groups.push({ name, kind, items })
   }
   add(ALWAYS_CATEGORY, 'always')
-  const days = Math.max(tripDays(trip.leave, trip.back), 1)
+  const days = outfitDays(trip.leave, trip.back)
   for (let n = 1; n <= days; n++) add(outfitDayName(n), 'outfit', true)
   // outfit days past the trip's length (only if dates were shortened outside the app) still show
   for (const c of by.keys()) if (OUTFIT_DAY.test(c) && Number(c.slice(11)) > days) add(c, 'outfit')
@@ -290,7 +295,7 @@ export function changeTrip(trip: Trip, next: TripDetails, lists: StartingLists, 
   }
   listItems.sort((a, b) => rank(a) - rank(b))
 
-  const days = Math.max(tripDays(next.leave, next.back), 1)
+  const days = outfitDays(next.leave, next.back)
   const typed = trip.items.filter(isTyped).map((i) => {
     const m = /^Outfit day (\d+)$/.exec(i.category)
     return m && Number(m[1]) > days ? { ...i, category: EXTRA_OUTFITS } : i
