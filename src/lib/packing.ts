@@ -49,6 +49,7 @@ export interface Trip {
   back: string // YYYY-MM-DD
   answers: Answers
   items: TripItem[]
+  removed?: string[] // keys of list items I took off this trip; they stay off
 }
 
 export const WEATHER_NAMES: Record<Weather, string> = { cold: 'Cold', warm: 'Warm', hot: 'Hot' }
@@ -90,7 +91,8 @@ export function buildList(answers: Answers, lists: StartingLists): TripItem[] {
       const key = itemKey(name)
       if (!key || seen.has(key)) continue
       seen.add(key)
-      items.push({ key, name, category: cat.name, kind: itemKind(name), packed: false })
+      const kind = itemKind(name)
+      items.push({ key, name, category: kind === 'shoes' ? SHOES_CATEGORY : cat.name, kind, packed: false })
     }
   }
   return items
@@ -146,4 +148,87 @@ export function splitCategory(items: TripItem[]): CategoryParts {
   const of = (kind: ItemKind) => items.filter((i) => (i.kind ?? itemKind(i.name)) === kind)
   const clothes = of('clothes')
   return { clothes, accessories: of('accessories'), shoes: of('shoes'), split: clothes.length > 0 }
+}
+
+export const ALWAYS_CATEGORY = 'Always'
+export const SHOES_CATEGORY = 'Shoes'
+export const EXTRA_OUTFITS = 'Extra outfits'
+export const EXTRAS = 'Extras'
+export const outfitDayName = (n: number) => `Outfit day ${n}`
+const OUTFIT_DAY = /^Outfit day \d+$/
+
+export type GroupKind = 'always' | 'outfit' | 'shoes' | 'list' | 'extras'
+export interface BoardGroup {
+  name: string
+  kind: GroupKind
+  items: TripItem[]
+}
+
+/** Where an item shows on the board. Shoes from weather and activities sit together under Shoes. */
+function boardCategory(item: TripItem): string {
+  const typed = OUTFIT_DAY.test(item.category) || item.category === EXTRA_OUTFITS || item.category === EXTRAS
+  if (!typed && item.category !== ALWAYS_CATEGORY && (item.kind ?? itemKind(item.name)) === 'shoes') return SHOES_CATEGORY
+  return item.category
+}
+
+/**
+ * The Packing board's categories, in order: Always, Outfit day 1..N (one per day), Extra outfits,
+ * Shoes, the rest (as the list builder added them), Extras last. Outfit groups and Extras show even when empty.
+ */
+export function boardGroups(trip: Trip): BoardGroup[] {
+  const by = new Map<string, TripItem[]>()
+  const restOrder: string[] = []
+  for (const item of trip.items) {
+    const c = boardCategory(item)
+    if (!by.has(c)) {
+      by.set(c, [])
+      if (c !== ALWAYS_CATEGORY && c !== SHOES_CATEGORY && c !== EXTRA_OUTFITS && c !== EXTRAS && !OUTFIT_DAY.test(c)) restOrder.push(c)
+    }
+    by.get(c)!.push(item)
+  }
+  const groups: BoardGroup[] = []
+  const add = (name: string, kind: GroupKind, always = false) => {
+    const items = by.get(name) ?? []
+    if (always || items.length) groups.push({ name, kind, items })
+  }
+  add(ALWAYS_CATEGORY, 'always')
+  const days = Math.max(tripDays(trip.leave, trip.back), 1)
+  for (let n = 1; n <= days; n++) add(outfitDayName(n), 'outfit', true)
+  // outfit days past the trip's length (only if dates were shortened outside the app) still show
+  for (const c of by.keys()) if (OUTFIT_DAY.test(c) && Number(c.slice(11)) > days) add(c, 'outfit')
+  add(EXTRA_OUTFITS, 'outfit', true)
+  add(SHOES_CATEGORY, 'shoes')
+  for (const c of restOrder) add(c, 'list')
+  add(EXTRAS, 'extras', true)
+  return groups
+}
+
+export const MAX_ITEM_NAME = 60
+
+/**
+ * Adds something I typed to an outfit day, Extra outfits or Extras. Returns the trip unchanged with an
+ * error when the name is empty, or (for Extras) when it's already on this trip's list.
+ */
+export function addTypedItem(trip: Trip, category: string, raw: string, id: string): { trip: Trip; error?: string } {
+  const name = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_ITEM_NAME)
+  if (!name) return { trip, error: 'Type something to add.' }
+  if (category === EXTRAS) {
+    const same = trip.items.find((i) => itemKey(i.name) === itemKey(name) && !OUTFIT_DAY.test(i.category) && i.category !== EXTRA_OUTFITS)
+    if (same) return { trip, error: `${same.name} is already on the list, under ${boardCategory(same)}.` }
+  }
+  const kind: ItemKind = category === EXTRAS ? itemKind(name) : 'clothes'
+  const item: TripItem = { key: `typed:${id}`, name, category, kind, packed: false }
+  return { trip: { ...trip, items: [...trip.items, item] } }
+}
+
+/** Takes an item off this trip only. Always items can't be removed. */
+export function removeItem(trip: Trip, key: string): Trip {
+  const item = trip.items.find((i) => i.key === key)
+  if (!item || item.category === ALWAYS_CATEGORY) return trip
+  const typed = key.startsWith('typed:')
+  return {
+    ...trip,
+    items: trip.items.filter((i) => i.key !== key),
+    removed: typed ? trip.removed : [...new Set([...(trip.removed ?? []), key])],
+  }
 }

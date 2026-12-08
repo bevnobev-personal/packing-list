@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_LISTS } from './builtInLists'
 import { daysLabel } from './dates'
-import { buildList, setPacked, splitCategory, itemKind, stillToPack, tripDays, type Answers, type Trip } from './packing'
+import { addTypedItem, boardGroups, buildList, removeItem, setPacked, splitCategory, itemKind, stillToPack, tripDays, type Answers, type Trip } from './packing'
 import { STORAGE_KEY, loadData, saveData, sortedTrips } from './storage'
 
 const lists = BUILT_IN_LISTS
@@ -61,7 +61,8 @@ describe('My list changes', () => {
   it('jewelry is an always item, not under Nice dinners', () => {
     const items = buildList(answers({ activities: ['nice-dinners'] }), lists)
     expect(find(items, 'Jewelry')).toEqual([expect.objectContaining({ category: 'Always' })])
-    expect(items.filter((i) => i.category === 'Nice dinners').map((i) => i.name)).toEqual(['Dinner outfit', 'Dress shoes'])
+    expect(items.filter((i) => i.category === 'Nice dinners').map((i) => i.name)).toEqual(['Dinner outfit'])
+    expect(find(items, 'Dress shoes')).toEqual([expect.objectContaining({ category: 'Shoes' })])
   })
   it('headphones and phone charger are on a driving trip too', () => {
     const items = buildList(answers({ there: 'driving', around: 'driving' }), lists)
@@ -89,9 +90,9 @@ describe('Day and night weather', () => {
     expect(items.filter((i) => i.category === 'Warm')).toHaveLength(lists.warm.length)
     expect(items.some((i) => i.category === 'Cold' || i.category === 'Hot')).toBe(false)
   })
-  it('keeps the order: Always, weather, getting there, getting around, activities as picked', () => {
+  it('keeps the order: Always, weather, getting there, getting around, activities as picked (shoes aside)', () => {
     const items = buildList(answers({ day: 'hot', night: 'cold', activities: ['swimming', 'hiking'] }), lists)
-    const order = [...new Set(items.map((i) => i.category))]
+    const order = [...new Set(items.map((i) => i.category))].filter((c) => c !== 'Shoes')
     expect(order).toEqual(['Always', 'Hot', 'Cold', 'Flying', 'Walking a lot', 'Swimming', 'Hiking'])
   })
 })
@@ -178,7 +179,7 @@ describe('Clothes and accessories under each category', () => {
     expect(parts.split).toBe(true)
     expect(parts.clothes.map((i) => i.name)).toEqual(['Sun hat'])
     expect(parts.accessories.map((i) => i.name)).toEqual(['Body sunscreen', 'Water bottle'])
-    expect(parts.shoes.map((i) => i.name)).toEqual(['Sandals'])
+    expect(parts.shoes).toEqual([])
   })
   it('a category with no clothes, like Always or Flying, is not split', () => {
     const items = buildList(answers(), lists)
@@ -188,7 +189,7 @@ describe('Clothes and accessories under each category', () => {
   it('activities split too: Beach has a swimsuit under Clothes', () => {
     const parts = splitCategory(inCat(buildList(answers({ activities: ['beach'] }), lists), 'Beach'))
     expect(parts.clothes.map((i) => i.name)).toEqual(['Swimsuit'])
-    expect(parts.shoes.map((i) => i.name)).toEqual(['Flip-flops'])
+    expect(parts.shoes).toEqual([])
   })
   it('older saved items without a kind are sorted by name', () => {
     expect(itemKind('Warm coat')).toBe('clothes')
@@ -204,5 +205,123 @@ describe('Cold list', () => {
     expect(items.some((i) => i.name === 'Beanie')).toBe(false)
     expect(parts.clothes.map((i) => i.name)).toEqual(['Warm coat', 'Sweater', 'Thermal layer'])
     expect(parts.accessories.map((i) => i.name)).toEqual(['Scarf', 'Gloves'])
+  })
+})
+
+// ---- Slice 2: Outfit days, Extras, and the suitcase ----
+const lisbonAnswers = answers({ day: 'hot', night: 'cold', activities: ['beach', 'hiking'] })
+const lisbon = (): Trip => ({ id: 'l', name: 'Lisbon', leave: '2027-05-03', back: '2027-05-07', answers: lisbonAnswers, items: buildList(lisbonAnswers, lists) })
+const names = (t: Trip) => boardGroups(t).map((g) => g.name)
+
+describe('One outfit group per day', () => {
+  it('a 5-day trip has Outfit day 1 to 5 and Extra outfits, right after Always', () => {
+    expect(names(lisbon()).slice(0, 7)).toEqual(['Always', 'Outfit day 1', 'Outfit day 2', 'Outfit day 3', 'Outfit day 4', 'Outfit day 5', 'Extra outfits'])
+  })
+  it('a 1-day trip has one outfit day', () => {
+    expect(names({ ...lisbon(), back: '2027-05-03' }).filter((n) => n.startsWith('Outfit'))).toEqual(['Outfit day 1'])
+  })
+  it('what I type goes into that day, starts unpacked, and counts in still to pack', () => {
+    const t = lisbon()
+    const after = addTypedItem(t, 'Outfit day 1', '  shorts ', 'a').trip
+    const day1 = boardGroups(after).find((g) => g.name === 'Outfit day 1')!
+    expect(day1.items.map((i) => i.name)).toEqual(['shorts'])
+    expect(day1.items[0].packed).toBe(false)
+    expect(stillToPack(after.items)).toBe(stillToPack(t.items) + 1)
+  })
+  it('the same clothes can go on two days', () => {
+    let t = addTypedItem(lisbon(), 'Outfit day 1', 'Jeans', 'a').trip
+    t = addTypedItem(t, 'Outfit day 2', 'Jeans', 'b').trip
+    expect(t.items.filter((i) => i.name === 'Jeans')).toHaveLength(2)
+  })
+  it('empty text adds nothing', () => {
+    const t = lisbon()
+    const r = addTypedItem(t, 'Extra outfits', '   ', 'a')
+    expect(r.error).toBeTruthy()
+    expect(r.trip).toBe(t)
+  })
+})
+
+describe('Category order', () => {
+  it('Always, outfit days, Extra outfits, Shoes, the rest as picked, Extras last', () => {
+    expect(names(lisbon())).toEqual([
+      'Always', 'Outfit day 1', 'Outfit day 2', 'Outfit day 3', 'Outfit day 4', 'Outfit day 5', 'Extra outfits',
+      'Shoes', 'Hot', 'Cold', 'Flying', 'Walking a lot', 'Beach', 'Hiking', 'Extras',
+    ])
+  })
+})
+
+describe('All shoes sit together', () => {
+  it('hiking boots and sandals both show under Shoes', () => {
+    const shoes = boardGroups(lisbon()).find((g) => g.name === 'Shoes')!
+    expect(shoes.items.map((i) => i.name)).toEqual(expect.arrayContaining(['Hiking boots', 'Sandals']))
+    expect(boardGroups(lisbon()).filter((g) => g.name !== 'Shoes').flatMap((g) => g.items).some((i) => i.kind === 'shoes')).toBe(false)
+  })
+  it('a trip saved before Shoes existed shows its sandals under Shoes too', () => {
+    const old: Trip = { ...lisbon(), items: [{ key: 'sandals', name: 'Sandals', category: 'Hot', packed: true }] }
+    expect(boardGroups(old).find((g) => g.name === 'Shoes')?.items.map((i) => i.name)).toEqual(['Sandals'])
+  })
+  it('Clothes and Accessories inside categories still work once shoes move out', () => {
+    const hot = boardGroups(lisbon()).find((g) => g.name === 'Hot')!
+    const parts = splitCategory(hot.items)
+    expect(parts.clothes.map((i) => i.name)).toEqual(['Sun hat'])
+    expect(parts.accessories.map((i) => i.name)).toEqual(['Body sunscreen', 'Water bottle'])
+  })
+})
+
+describe('Extras belong to one trip', () => {
+  it('wedding gift added to Lisbon is only on Lisbon, under Extras', () => {
+    const l = addTypedItem(lisbon(), 'Extras', 'wedding gift', 'g').trip
+    const porto = { ...lisbon(), id: 'p', name: 'Porto' }
+    expect(boardGroups(l).at(-1)).toEqual(expect.objectContaining({ name: 'Extras', items: [expect.objectContaining({ name: 'wedding gift' })] }))
+    expect(porto.items.some((i) => i.name === 'wedding gift')).toBe(false)
+  })
+  it('an Extra already on the list is not added twice', () => {
+    const r = addTypedItem(lisbon(), 'Extras', 'glasses', 'g')
+    expect(r.error).toMatch(/already on the list, under Always/)
+    expect(r.trip.items.filter((i) => i.key.startsWith('typed:'))).toHaveLength(0)
+  })
+})
+
+describe('Removing items', () => {
+  it('any item except an always item can be removed', () => {
+    const t = lisbon()
+    expect(removeItem(t, 'glasses')).toBe(t)
+    const off = removeItem(t, 'hiking boots')
+    expect(off.items.some((i) => i.key === 'hiking boots')).toBe(false)
+    expect(off.removed).toEqual(['hiking boots'])
+  })
+  it('removing affects this trip only, and the starting list keeps it', () => {
+    removeItem(lisbon(), 'hiking boots')
+    expect(lists.activities.find((a) => a.id === 'hiking')!.items).toContain('Hiking boots')
+    expect(lisbon().items.some((i) => i.key === 'hiking boots')).toBe(true)
+  })
+  it('typed outfit items can be removed', () => {
+    const t = addTypedItem(lisbon(), 'Outfit day 1', 'shorts', 'a').trip
+    expect(removeItem(t, 'typed:a').items.some((i) => i.name === 'shorts')).toBe(false)
+  })
+})
+
+describe('The suitcase closes at 0', () => {
+  it('pack everything: 0 still to pack; unpack one and it is 1 again', () => {
+    let t = lisbon()
+    for (const i of t.items) t = setPacked(t, i.key, true)
+    expect(stillToPack(t.items)).toBe(0)
+    t = setPacked(t, 'glasses', false)
+    expect(stillToPack(t.items)).toBe(1)
+  })
+})
+
+describe('Slice 2 is saved', () => {
+  it('outfits, extras and removed items are still there after a reload', () => {
+    const store = memoryStore()
+    const data = loadData(store)
+    let t = addTypedItem(lisbon(), 'Outfit day 1', 'shorts', 'a').trip
+    t = addTypedItem(t, 'Extras', 'wedding gift', 'b').trip
+    t = removeItem(t, 'hiking boots')
+    saveData({ ...data, trips: [t] }, store)
+    const back = loadData(store).trips[0]
+    expect(back.items.map((i) => i.name)).toEqual(expect.arrayContaining(['shorts', 'wedding gift']))
+    expect(back.items.some((i) => i.key === 'hiking boots')).toBe(false)
+    expect(back.removed).toEqual(['hiking boots'])
   })
 })

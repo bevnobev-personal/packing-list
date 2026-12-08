@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { buildList, setPacked, type Trip } from '@/lib/packing'
+import { addTypedItem, buildList, removeItem, setPacked, type Trip } from '@/lib/packing'
 import { loadData, saveData, sortedTrips, type AppData } from '@/lib/storage'
 import { PackingBoard } from '@/screens/PackingBoard'
 import { TripQuestions, type TripStart } from '@/screens/TripQuestions'
@@ -46,6 +46,17 @@ function App() {
     setData((d) => ({ ...d, trips: d.trips.map((t) => (t.id === tripId ? setPacked(t, key, packed) : t)) }))
   }
 
+  function updateTrip(tripId: string, change: (t: Trip) => Trip) {
+    setData((d) => ({ ...d, trips: d.trips.map((t) => (t.id === tripId ? change(t) : t)) }))
+  }
+
+  function addItem(trip: Trip, category: string, text: string): string | undefined {
+    const id = newId()
+    const { error } = addTypedItem(trip, category, text, id)
+    if (!error) updateTrip(trip.id, (t) => addTypedItem(t, category, text, id).trip)
+    return error
+  }
+
   let screen
   const tripMatch = route.match(/^\/trip\/(.+)$/)
   if (route === '/new') {
@@ -53,7 +64,12 @@ function App() {
   } else if (tripMatch) {
     const trip = data.trips.find((t) => t.id === tripMatch[1])
     screen = trip ? (
-      <PackingBoard trip={trip} onToggle={(key, packed) => toggle(trip.id, key, packed)} />
+      <PackingBoard
+        trip={trip}
+        onToggle={(key, packed) => toggle(trip.id, key, packed)}
+        onAdd={(category, text) => addItem(trip, category, text)}
+        onRemove={(key) => updateTrip(trip.id, (t) => removeItem(t, key))}
+      />
     ) : (
       <TripsList trips={sortedTrips(data.trips)} onStart={() => go('/new')} notFound />
     )
