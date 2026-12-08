@@ -196,3 +196,13 @@ describe('Clothes and accessories under each category', () => {
     expect(splitCategory([{ key: 'jeans', name: 'Jeans', category: 'Warm', packed: false }]).clothes).toHaveLength(1)
   })
 })
+
+describe('Cold list', () => {
+  it('has no beanie; scarf and gloves are accessories', () => {
+    const items = buildList(answers({ day: 'cold', night: 'cold' }), lists).filter((i) => i.category === 'Cold')
+    const parts = splitCategory(items)
+    expect(items.some((i) => i.name === 'Beanie')).toBe(false)
+    expect(parts.clothes.map((i) => i.name)).toEqual(['Warm coat', 'Sweater', 'Thermal layer'])
+    expect(parts.accessories.map((i) => i.name)).toEqual(['Scarf', 'Gloves'])
+  })
+})

@@ -6,7 +6,7 @@ export const STORAGE_KEY = 'packing-list'
 
 // Bump when the built-in starting lists change. Until My lists can be edited (Slice 4),
 // saved starting lists are still an untouched copy, so they're swapped for the new built-in ones.
-export const BUILT_IN_LISTS_VERSION = 3
+export const BUILT_IN_LISTS_VERSION = 4
 
 export interface AppData {
   version: 1

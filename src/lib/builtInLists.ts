@@ -14,7 +14,7 @@ export const BUILT_IN_LISTS: StartingLists = {
     'Phone charger',
     'Jewelry',
   ],
-  cold: ['Warm coat', 'Sweater', 'Scarf', 'Gloves', 'Beanie', 'Thermal layer'],
+  cold: ['Warm coat', 'Sweater', 'Thermal layer', 'Scarf', 'Gloves'],
   warm: ['Light jacket', 'Long-sleeve top', 'Jeans'],
   hot: ['Body sunscreen', 'Sun hat', 'Sandals', 'Water bottle'],
   flying: ['Passport or ID', 'Neck pillow'],
@@ -33,7 +33,7 @@ export const BUILT_IN_LISTS: StartingLists = {
 
 // Which built-in items are clothes and which are shoes. Anything else is an accessory.
 export const BUILT_IN_CLOTHES = [
-  'Warm coat', 'Sweater', 'Scarf', 'Gloves', 'Beanie', 'Thermal layer',
+  'Warm coat', 'Sweater', 'Thermal layer',
   'Light jacket', 'Long-sleeve top', 'Jeans', 'Sun hat',
   'Swimsuit', 'Rain shell', 'Dinner outfit', 'Work outfit',
 ]
