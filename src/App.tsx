@@ -128,6 +128,8 @@ function App() {
         onToggle={(key, packed) => toggle(trip.id, key, packed)}
         onAdd={(category, text) => addItem(trip, category, text)}
         onRemove={(key) => updateTrip(trip.id, (t) => removeItem(t, key))}
+        lists={data.startingLists}
+        onChangeAnswers={(next) => updateTrip(trip.id, (t) => changeTrip(t, next, data.startingLists))}
       />
     )
   } else {

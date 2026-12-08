@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Suitcase } from '@/components/Suitcase'
+import { TripAnswers } from '@/components/TripAnswers'
 import { AppHeader, SectionTitle } from '@/components/ui-bits'
 import { daysLabel, formatDates } from '@/lib/dates'
 import {
@@ -11,7 +12,9 @@ import {
   stillToPack,
   tripDays,
   type BoardGroup,
+  type StartingLists,
   type Trip,
+  type TripDetails,
   type TripItem,
 } from '@/lib/packing'
 
@@ -229,11 +232,15 @@ export function PackingBoard({
   onToggle,
   onAdd,
   onRemove,
+  lists,
+  onChangeAnswers,
 }: {
   trip: Trip
   onToggle: Toggle
   onAdd: (category: string, text: string) => string | undefined
   onRemove: (key: string) => void
+  lists: StartingLists
+  onChangeAnswers: (d: TripDetails) => void
 }) {
   const [drag, setDrag] = useState<Drag | null>(null)
   const [peek, setPeek] = useState(false)
@@ -295,6 +302,8 @@ export function PackingBoard({
           </div>
         }
       />
+
+      <TripAnswers trip={trip} lists={lists} onChange={onChangeAnswers} />
 
       <div className="sticky top-0 z-10 -mx-screen bg-aqua px-screen py-3">
         <div className="flex items-center gap-3">
