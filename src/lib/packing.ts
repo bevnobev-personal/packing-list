@@ -221,7 +221,7 @@ export const MAX_ITEM_NAME = 60
  */
 export function addTypedItem(trip: Trip, category: string, raw: string, id: string): { trip: Trip; error?: string } {
   const name = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_ITEM_NAME)
-  if (!name) return { trip, error: 'Type something to add.' }
+  if (!name) return { trip, error: 'Type an item first.' }
   if (category === EXTRAS) {
     const same = trip.items.find((i) => itemKey(i.name) === itemKey(name) && !OUTFIT_DAY.test(i.category) && i.category !== EXTRA_OUTFITS)
     if (same) return { trip, error: `${same.name} is already on the list, under ${boardCategory(same)}.` }

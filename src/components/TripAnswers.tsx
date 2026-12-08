@@ -75,7 +75,7 @@ export function TripAnswers({ trip, lists, onChange }: { trip: Trip; lists: Star
       </button>
       {open && (
         <div className="border-t-[3px] border-ink px-3 pb-3">
-          <p className="pt-2 text-small">Changes here update the list right away. Anything you've packed stays packed.</p>
+          <p className="pt-2 text-small">Changes update your list right away. Packed items stay packed.</p>
           <Row title="Dates">
             <input type="date" aria-label="Leave" value={trip.leave} onChange={(e) => setDates(e.target.value, trip.back)} className={date} />
             <span className="self-center text-small">to</span>

@@ -251,7 +251,7 @@ export function MyLists({ lists, onChange, newId }: { lists: StartingLists; onCh
         title={
           <div>
             <h1 className="font-heading text-title leading-none font-bold tracking-[0.02em] uppercase">My lists</h1>
-            <p className="mt-1 text-small">Changes here go on new trips and new copies. Trips you've started stay as they are.</p>
+            <p className="mt-1 text-small">Changes show up on new trips and copies. Trips you've started stay as they are.</p>
           </div>
         }
       />

@@ -59,7 +59,7 @@ function withKind(lists: StartingLists, name: string, kind: ItemKind): StartingL
 
 export function addListItem(lists: StartingLists, id: ListId, raw: string, kind: ItemKind): Result {
   const name = clean(raw)
-  if (!name) return { lists, error: 'Type something to add.' }
+  if (!name) return { lists, error: 'Type an item first.' }
   const items = listItems(lists, id)
   if (items.some((i) => itemKey(i) === itemKey(name))) return { lists, error: `${name} is already on this list.` }
   return { lists: withKind(withItems(lists, id, [...items, name]), name, kind) }
@@ -70,7 +70,7 @@ export function renameListItem(lists: StartingLists, id: ListId, index: number, 
   const items = listItems(lists, id)
   const old = items[index]
   if (old === undefined) return { lists }
-  if (!name) return { lists, error: 'Type a name.' }
+  if (!name) return { lists, error: 'Type a new name.' }
   if (items.some((i, n) => n !== index && itemKey(i) === itemKey(name))) return { lists, error: `${name} is already on this list.` }
   const next = withItems(lists, id, items.map((i, n) => (n === index ? name : i)))
   // the renamed item keeps its kind

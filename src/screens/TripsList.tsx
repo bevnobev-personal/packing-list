@@ -42,9 +42,10 @@ export function TripsList({
 
   const backupSummary = (b: { data: AppData; savedAt?: string }) => {
     const n = b.data.trips.length
-    const when = b.savedAt ? ` from ${new Date(b.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''
-    return `The backup${when} has ${n === 1 ? '1 trip' : `${n} trips`} and its own My lists. Your trips and My lists on this device will be replaced.`
+    const when = b.savedAt ? ` is from ${new Date(b.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} and` : ''
+    return `This backup${when} has ${n === 1 ? '1 trip' : `${n} trips`}. The trips and lists on this device will be swapped for it.`
   }
+
   return (
     <>
       <AppHeader
@@ -119,14 +120,14 @@ export function TripsList({
 
         <section aria-label="Backup" className="mt-section border-t-4 border-line pt-section">
           <SectionTitle>Backup</SectionTitle>
-          <p className="mt-1 text-small">Everything is kept in this browser. Save a backup to keep it safe or move it to another device.</p>
+          <p className="mt-1 text-small">Your trips and lists live only in this browser. Save a backup to keep them safe or move them to another device.</p>
           <div className="mt-item flex flex-wrap gap-2">
             <button
               type="button"
               className={action}
               onClick={() => {
                 onSaveBackup()
-                setBackupNote('Backup saved. Look for it in your downloads.')
+                setBackupNote('Backup saved to your downloads.')
               }}
             >
               Save a backup
@@ -147,12 +148,12 @@ export function TripsList({
         <Confirm
           title="This replaces everything on this device"
           detail={backupSummary(opening)}
-          confirmLabel="Replace"
+          confirmLabel="Use this backup"
           cancelLabel="Keep what's here"
           onConfirm={() => {
             onOpenBackup(opening.data)
             setOpening(undefined)
-            setBackupNote('Backup opened.')
+            setBackupNote('Everything from your backup is back.')
           }}
           onCancel={() => setOpening(undefined)}
         />
