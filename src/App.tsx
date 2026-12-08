@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { addTypedItem, buildList, changeTrip, copyTrip, deleteTrip, removeItem, setPacked, type Trip } from '@/lib/packing'
 import { loadData, saveData, sortedTrips, type AppData } from '@/lib/storage'
+import { MyLists } from '@/screens/MyLists'
 import { PackingBoard } from '@/screens/PackingBoard'
 import { TripQuestions, type TripStart } from '@/screens/TripQuestions'
 import { TripsList } from '@/screens/TripsList'
 
 // Screens live in the address: #/ (Trips list), #/new (Trip questions), #/trip/<id> (Packing board),
-// #/trip/<id>/change and #/trip/<id>/copy (Trip questions, filled in)
+// #/trip/<id>/change and #/trip/<id>/copy (Trip questions, filled in), #/lists (My lists)
 function useRoute() {
   const [hash, setHash] = useState(() => window.location.hash)
   useEffect(() => {
@@ -80,7 +81,9 @@ function App() {
 
   let screen
   const tripMatch = route.match(/^\/trip\/([^/]+)(?:\/(change|copy))?$/)
-  if (route === '/new') {
+  if (route === '/lists') {
+    screen = <MyLists lists={data.startingLists} onChange={(l) => setData((d) => ({ ...d, startingLists: l }))} newId={newId} />
+  } else if (route === '/new') {
     screen = <TripQuestions lists={data.startingLists} onDone={startTrip} />
   } else if (tripMatch) {
     const trip = data.trips.find((t) => t.id === tripMatch[1])

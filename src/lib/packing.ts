@@ -22,6 +22,7 @@ export interface StartingLists {
   walking: string[]
   drivingAround: string[]
   activities: Activity[]
+  kinds?: Record<string, ItemKind> // clothes / accessories / shoes for items I added on My lists, by item key
 }
 
 export interface Answers {
@@ -92,7 +93,7 @@ export function buildList(answers: Answers, lists: StartingLists): TripItem[] {
       const key = itemKey(name)
       if (!key || seen.has(key)) continue
       seen.add(key)
-      const kind = itemKind(name)
+      const kind = lists.kinds?.[key] ?? itemKind(name)
       items.push({ key, name, category: kind === 'shoes' ? SHOES_CATEGORY : cat.name, kind, from: cat.name, packed: false })
     }
   }
@@ -251,9 +252,17 @@ const isTyped = (i: TripItem) => i.key.startsWith('typed:')
  * their items off, packed or not; everything else stays as it was. Items I removed stay off. Shortening the
  * trip moves the clothes from outfit days that go away into Extra outfits.
  */
-export function changeTrip(trip: Trip, next: TripDetails, lists: StartingLists): Trip {
+export function changeTrip(trip: Trip, next: TripDetails, lists: StartingLists, fromMyLists = false): Trip {
   const removed = new Set(trip.removed ?? [])
   const cats = categoriesFor(next.answers, lists).map((c) => c.name)
+  // categories My lists can still make; an item from one that's gone (an activity I deleted or renamed) stays
+  const known = new Set([
+    ALWAYS_CATEGORY,
+    ...Object.values(WEATHER_NAMES),
+    ...Object.values(THERE_NAMES),
+    ...Object.values(AROUND_NAMES),
+    ...lists.activities.map((a) => a.name),
+  ])
   const built = buildList(next.answers, lists).filter((i) => !removed.has(i.key))
   const builtKeys = new Set(built.map((i) => i.key))
 
@@ -261,14 +270,19 @@ export function changeTrip(trip: Trip, next: TripDetails, lists: StartingLists):
   for (const item of trip.items) {
     if (isTyped(item)) continue
     const source = item.from ?? item.category
-    if (item.category === ALWAYS_CATEGORY || cats.includes(source) || builtKeys.has(item.key)) {
+    const orphan = !known.has(source) && source !== SHOES_CATEGORY
+    if (item.category === ALWAYS_CATEGORY || cats.includes(source) || builtKeys.has(item.key) || orphan) {
       const fresh = built.find((b) => b.key === item.key)
       // an item that now comes from a different category moves there, keeping its tick
-      kept.push(cats.includes(source) || !fresh ? item : { ...fresh, packed: item.packed })
+      kept.push(cats.includes(source) || orphan || !fresh ? item : { ...fresh, packed: item.packed })
     }
   }
   const have = new Set(kept.map((i) => i.key))
-  const listItems = [...kept, ...built.filter((b) => !have.has(b.key))]
+  // Only answers I just added bring items from My lists; categories already on the trip keep what they had
+  // (edits to My lists only reach new trips and new copies).
+  const before = new Set(categoriesFor(trip.answers, lists).map((c) => c.name))
+  const added = built.filter((b) => !have.has(b.key) && (fromMyLists || !before.has(b.from ?? b.category)))
+  const listItems = [...kept, ...added]
   // order by the categories as answered (stable, so items keep their order within a category)
   const rank = (i: TripItem) => {
     const n = cats.indexOf(i.category === ALWAYS_CATEGORY ? ALWAYS_CATEGORY : (i.from ?? i.category))
@@ -292,7 +306,7 @@ export function copyTrip(trip: Trip, id: string, next: TripDetails, lists: Start
     id,
     items: trip.items.map((i) => ({ ...i, packed: false })),
   }
-  return changeTrip(fresh, next, lists)
+  return changeTrip(fresh, next, lists, true)
 }
 
 export function deleteTrip(trips: Trip[], id: string): Trip[] {

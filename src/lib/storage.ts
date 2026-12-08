@@ -4,8 +4,8 @@ import { ALWAYS_CATEGORY, type StartingLists, type Trip } from './packing'
 // Everything is kept in this browser, on this device.
 export const STORAGE_KEY = 'packing-list'
 
-// Bump when the built-in starting lists change. Until My lists can be edited (Slice 4),
-// saved starting lists are still an untouched copy, so they're swapped for the new built-in ones.
+// Built-in starting lists version. Older saved lists (from before My lists could be edited) are swapped
+// for the built-in ones once. Don't bump this again: now My lists are editable, a swap would wipe my edits.
 export const BUILT_IN_LISTS_VERSION = 4
 
 // Bump when saved trips need a one-time fix (see fixTrips).
