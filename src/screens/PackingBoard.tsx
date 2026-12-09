@@ -287,7 +287,7 @@ export function PackingBoard({
         back={{ label: 'My trips', href: '#/' }}
         title={
           <div className="flex items-center gap-3">
-            <Suitcase open={!closed} />
+            <Suitcase />
             <div className="min-w-0">
               <h1 className="font-heading text-title leading-none font-bold tracking-[0.02em] break-words uppercase">
                 {trip.name}, {daysLabel(days)}
@@ -315,7 +315,7 @@ export function PackingBoard({
             aria-label={`${suitcaseLabel}. Show what's inside`}
             className={`rounded-checkbox lg:hidden ${target}`}
           >
-            <Suitcase open={!closed} className="h-10 w-12" />
+            <Suitcase className="h-10 w-12" />
           </button>
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between">
@@ -358,7 +358,7 @@ export function PackingBoard({
             data-suitcase
             className={`sticky top-28 flex flex-col items-center gap-item rounded-tag pt-2 pb-4 text-center ${target}`}
           >
-            <Suitcase open={!closed} className="h-44 w-52" />
+            <Suitcase className="h-44 w-52" />
             <p className="font-heading text-category font-bold tracking-[0.02em] uppercase">
               {closed ? 'All packed' : `${total - left} of ${total} packed`}
             </p>
