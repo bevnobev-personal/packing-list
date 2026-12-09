@@ -11,7 +11,16 @@ Answer a few questions about your trip and get a packing list. Runs in the brows
 - Product terms and goals: `CONTEXT.md`
 - Visual design (colors, fonts, spacing): `DESIGN.md`
 - Stack choices: `docs/stack.md`
-- Active build spec: `docs/specs/`
+- New feature specs go in `docs/specs/`; finished ones live in `docs/specs/archive/`.
+
+## Key files
+- Which screen shows, and saving after each change: `src/App.tsx`
+- The rules for building, changing and copying a trip's list, and the board's groups: `src/lib/packing.ts`
+- Everything saved to browser storage, plus backups and the one-time trip fix: `src/lib/storage.ts`
+- The built-in starting items for each category: `src/lib/builtInLists.ts`
+- My lists rules (adding, renaming and removing items and activities): `src/lib/myLists.ts`
+- The screens: `src/screens/` (Trips list, Trip questions, Packing board, My lists)
+- The Trip answers strip and the suitcase drawing: `src/components/`
 
 ## Working habits
 - Check screens in Playwright at phone (390px) and laptop (1280px) widths, with zero console errors.

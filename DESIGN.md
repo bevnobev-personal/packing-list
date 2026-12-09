@@ -57,7 +57,7 @@ Rounded but bold. Chips are full pills, category tags and the button have softly
 
 ## Icons
 
-Flat drawings like the checklist poster: bold near-black outlines, filled with coral and white. A suitcase at the top of the screen, and one or two small drawings beside each category tag showing what's in it (a pill bottle and glasses for Always, a sun and a shoe for Warm and walking). No emoji, no thin line icons.
+Flat drawings like the checklist poster: bold near-black outlines, filled with coral and white. A suitcase at the top of the screen, and one or two small drawings beside each category tag showing what's in it (a pill bottle and glasses for Always, a sun and a shoe for Warm and walking). No emoji, no thin line icons. The suitcase is always the closed one; it gets a black check badge when everything is packed.
 
 ## Do's and don'ts
 
