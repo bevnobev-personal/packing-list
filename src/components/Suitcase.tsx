@@ -4,12 +4,13 @@ export function Suitcase({ className = 'h-12 w-14', open = false }: { className?
   if (open) {
     return (
       <svg viewBox="0 0 64 56" className={`shrink-0 ${className}`} aria-hidden="true">
-        {/* lid standing up behind, its white lining facing you */}
+        {/* lid standing up behind, its inside with a zip pocket facing you */}
         <rect x="8" y="3" width="48" height="21" rx="5" fill="#FF7A6B" stroke="#111111" strokeWidth="4" />
-        <rect x="13" y="7" width="38" height="13" rx="2" fill="#FFFFFF" stroke="#111111" strokeWidth="2.5" />
-        {/* the open case, seen from a little above: white inside, coral rim */}
+        <rect x="13" y="7" width="38" height="13" rx="2" fill="#D9584A" stroke="#111111" strokeWidth="2.5" />
+        <path d="M13 13.5 H51" stroke="#111111" strokeWidth="2" />
+        {/* the open case, seen from a little above: darker inside, coral rim */}
         <path d="M8 24 H56 L61 36 H3 Z" fill="#FF7A6B" stroke="#111111" strokeWidth="4" strokeLinejoin="round" />
-        <path d="M12 27.5 H52 L56 33 H8 Z" fill="#FFFFFF" stroke="#111111" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M12 27.5 H52 L56 33 H8 Z" fill="#D9584A" stroke="#111111" strokeWidth="2" strokeLinejoin="round" />
         {/* front of the case, with the same white straps as the closed suitcase */}
         <rect x="3" y="36" width="58" height="17" rx="5" fill="#FF7A6B" stroke="#111111" strokeWidth="4" />
         <rect x="18" y="36" width="6" height="17" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
