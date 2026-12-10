@@ -14,3 +14,5 @@ build/
 .agents/
 .codex/
 .cursor/
+docs/references/*.jpg
+docs/references/*.webp
