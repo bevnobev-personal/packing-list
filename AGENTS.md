@@ -25,4 +25,5 @@ Answer a few questions about your trip and get a packing list. Runs in the brows
 ## Working habits
 - Check screens in Playwright at phone (390px) and laptop (1280px) widths, with zero console errors.
 - Save a git checkpoint after each completed slice or refining change.
+- Push to GitHub (`git push`) when wrapping up a work session, after shipping an update, or when I ask for a backup. Not after every checkpoint.
 - Course files (`.claude/skills/`, the practice `how-*.md/.html` pages) aren't part of the app.
