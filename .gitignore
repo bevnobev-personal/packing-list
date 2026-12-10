@@ -7,5 +7,10 @@ dist/
 .shots/
 test-results/
 playwright-report/
-.claude/settings.local.json
 .tour/
+build/
+.wrangler/
+.claude/
+.agents/
+.codex/
+.cursor/
