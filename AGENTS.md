@@ -6,6 +6,8 @@ Answer a few questions about your trip and get a packing list. Runs in the brows
 - Start dev server: `npm run dev`
 - Run checks: `npm test`
 - Screenshots at phone and laptop widths (dev server running): `npm run shots` (saved to `.shots/`)
+- Live at: https://packing-list.packing-list.workers.dev (Cloudflare Workers, config in `wrangler.jsonc`)
+- Ship updates as a candidate first: `npx wrangler versions upload`, check its preview link, then `npx wrangler versions deploy`. Never `npx wrangler deploy` straight to live.
 
 ## Key docs (read before building)
 - Product terms and goals: `CONTEXT.md`
