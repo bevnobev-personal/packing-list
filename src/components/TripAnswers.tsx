@@ -56,7 +56,7 @@ export function TripAnswers({ trip, lists, onChange }: { trip: Trip; lists: Star
     .filter(Boolean)
     .join(' · ')
 
-  const date = 'rounded-tag border-[3px] border-ink bg-line px-2 py-1 text-small'
+  const date = 'min-w-0 appearance-none rounded-tag border-[3px] border-ink bg-line px-2 py-1 text-left text-small'
 
   return (
     <div className="mt-section rounded-tag border-[3px] border-ink">

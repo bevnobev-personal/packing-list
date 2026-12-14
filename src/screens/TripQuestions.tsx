@@ -86,8 +86,10 @@ export function TripQuestions({
     onDone({ name: name.trim(), leave, back, answers: { day, night, there, around, activities } })
   }
 
+  // Phone browsers give date boxes a fixed minimum width, which pushed them into each other.
+  const dateClass = 'appearance-none text-left min-h-[2.875rem]'
   const inputClass =
-    'w-full rounded-tag border-[3px] border-ink bg-line px-3 py-2 text-body text-ink outline-none focus:border-coral'
+    'block w-full min-w-0 rounded-tag border-[3px] border-ink bg-line px-3 py-2 text-body text-ink outline-none focus:border-coral'
 
   return (
     <>
@@ -111,13 +113,13 @@ export function TripQuestions({
           <div className="mt-section grid grid-cols-2 gap-3">
             <label className="block min-w-0">
               <SectionTitle>Leave</SectionTitle>
-              <input type="date" className={`mt-item ${inputClass}`} value={leave} onChange={(e) => setLeave(e.target.value)} />
+              <input type="date" className={`mt-item ${inputClass} ${dateClass}`} value={leave} onChange={(e) => setLeave(e.target.value)} />
             </label>
             <label className="block min-w-0">
               <SectionTitle>Come back</SectionTitle>
               <input
                 type="date"
-                className={`mt-item ${inputClass}`}
+                className={`mt-item ${inputClass} ${dateClass}`}
                 value={back}
                 min={leave || undefined}
                 onChange={(e) => setBack(e.target.value)}
