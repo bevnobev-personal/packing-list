@@ -358,7 +358,7 @@ export function PackingBoard({
             data-suitcase
             className={`sticky top-28 flex flex-col items-center gap-item rounded-tag pt-2 pb-4 text-center ${target}`}
           >
-            <Suitcase done={closed} className="h-44 w-52" />
+            <Suitcase done={closed} open={!closed} className="h-44 w-52" />
             <p className="font-heading text-category font-bold tracking-[0.02em] uppercase">
               {closed ? 'All packed' : `${total - left} of ${total} packed`}
             </p>
