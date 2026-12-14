@@ -29,7 +29,7 @@ export interface Answers {
   day: Weather
   night: Weather
   there: GettingThere
-  around: GettingAround
+  around: GettingAround[]
   activities: string[] // activity ids, in the order picked
 }
 
@@ -57,6 +57,19 @@ export interface Trip {
 export const WEATHER_NAMES: Record<Weather, string> = { cold: 'Cold', warm: 'Warm', hot: 'Hot' }
 export const THERE_NAMES: Record<GettingThere, string> = { flying: 'Flying', driving: 'Driving there' }
 export const AROUND_NAMES: Record<GettingAround, string> = { walking: 'Walking a lot', driving: 'Driving around' }
+export const AROUND_ORDER: GettingAround[] = ['walking', 'driving']
+
+/** Getting around used to be one answer; trips saved before then hold a single word. */
+export function aroundList(v: unknown): GettingAround[] {
+  const list = Array.isArray(v) ? v : typeof v === 'string' ? [v] : []
+  return AROUND_ORDER.filter((a) => list.includes(a))
+}
+
+/** Turns one Getting around answer on or off, keeping at least one picked. */
+export function toggleAround(current: GettingAround[], a: GettingAround): GettingAround[] {
+  const next = current.includes(a) ? current.filter((x) => x !== a) : [...current, a]
+  return next.length ? AROUND_ORDER.filter((x) => next.includes(x)) : current
+}
 
 /** Same item, however it's written ("Body sunscreen" and "body sunscreen "). */
 export function itemKey(name: string): string {
@@ -72,10 +85,9 @@ export function categoriesFor(answers: Answers, lists: StartingLists): { name: s
     name: THERE_NAMES[answers.there],
     items: answers.there === 'flying' ? lists.flying : lists.drivingThere,
   })
-  cats.push({
-    name: AROUND_NAMES[answers.around],
-    items: answers.around === 'walking' ? lists.walking : lists.drivingAround,
-  })
+  for (const a of AROUND_ORDER) {
+    if (answers.around.includes(a)) cats.push({ name: AROUND_NAMES[a], items: a === 'walking' ? lists.walking : lists.drivingAround })
+  }
   for (const id of answers.activities) {
     const a = lists.activities.find((x) => x.id === id)
     if (a) cats.push({ name: a.name, items: a.items })

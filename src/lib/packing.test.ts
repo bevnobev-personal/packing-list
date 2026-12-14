@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_LISTS } from './builtInLists'
 import { daysLabel } from './dates'
-import { addTypedItem, boardGroups, buildList, changeTrip, copyTrip, deleteTrip, removeItem, setPacked, splitCategory, itemKind, stillToPack, tripDays, type Answers, type Trip } from './packing'
+import { addTypedItem, toggleAround, boardGroups, buildList, changeTrip, copyTrip, deleteTrip, removeItem, setPacked, splitCategory, itemKind, stillToPack, tripDays, type Answers, type Trip } from './packing'
 import { STORAGE_KEY, loadData, saveData, sortedTrips } from './storage'
 
 const lists = BUILT_IN_LISTS
@@ -9,7 +9,7 @@ const answers = (over: Partial<Answers> = {}): Answers => ({
   day: 'warm',
   night: 'warm',
   there: 'flying',
-  around: 'walking',
+  around: ['walking'],
   activities: [],
   ...over,
 })
@@ -27,7 +27,7 @@ describe('Always means always', () => {
     expect(find(items, 'Glasses')).toEqual([expect.objectContaining({ category: 'Always' })])
   })
   it('puts every always item first, on every trip', () => {
-    const items = buildList(answers({ there: 'driving', around: 'driving', activities: ['hiking'] }), lists)
+    const items = buildList(answers({ there: 'driving', around: ['driving'], activities: ['hiking'] }), lists)
     const first = items.slice(0, lists.always.length)
     expect(first.map((i) => i.name)).toEqual(lists.always)
     expect(first.every((i) => i.category === 'Always')).toBe(true)
@@ -41,7 +41,7 @@ describe('No item is on the list twice', () => {
   })
   it('never repeats any item, whatever is picked', () => {
     const all = lists.activities.map((a) => a.id)
-    const items = buildList(answers({ day: 'hot', night: 'cold', there: 'driving', around: 'driving', activities: all }), lists)
+    const items = buildList(answers({ day: 'hot', night: 'cold', there: 'driving', around: ['driving'], activities: all }), lists)
     expect(new Set(items.map((i) => i.key)).size).toBe(items.length)
   })
   it('treats differently written names as the same item', () => {
@@ -65,7 +65,7 @@ describe('My list changes', () => {
     expect(find(items, 'Dress shoes')).toEqual([expect.objectContaining({ category: 'Shoes' })])
   })
   it('headphones and phone charger are on a driving trip too', () => {
-    const items = buildList(answers({ there: 'driving', around: 'driving' }), lists)
+    const items = buildList(answers({ there: 'driving', around: ['driving'] }), lists)
     expect(find(items, 'Headphones')).toHaveLength(1)
     expect(find(items, 'Phone charger')).toHaveLength(1)
   })
@@ -388,10 +388,10 @@ describe('Changing answers', () => {
     expect(item(next, 'Body sunscreen')).toEqual(expect.objectContaining({ category: 'Hot', packed: true }))
   })
   it('an item that moves to another category keeps its tick (walking shoes from city walking, then walking a lot)', () => {
-    const a = answers({ around: 'driving', activities: ['city-walking'] })
+    const a = answers({ around: ['driving'], activities: ['city-walking'] })
     let t: Trip = { ...beachTrip(), answers: a, items: buildList(a, lists) }
     t = setPacked(t, 'comfortable walking shoes', true)
-    const next = changeTrip(t, { ...details(t), answers: { ...a, around: 'walking', activities: [] } }, lists)
+    const next = changeTrip(t, { ...details(t), answers: { ...a, around: ['walking'], activities: [] } }, lists)
     expect(item(next, 'Comfortable walking shoes')?.packed).toBe(true)
   })
   it('changing the name and dates is saved on the trip', () => {
@@ -482,5 +482,35 @@ describe('Outfit days start the day after I arrive', () => {
     expect(outfitDays('2027-05-03', '2027-05-07')).toBe(4)
     expect(outfitDays('2027-05-03', '2027-05-04')).toBe(1)
     expect(outfitDays('2027-05-03', '2027-05-03')).toBe(1)
+  })
+})
+
+describe('Getting around takes more than one answer', () => {
+  it('walking a lot and driving around both add their items, walking first', () => {
+    const items = buildList(answers({ around: ['driving', 'walking'] }), lists)
+    const cats = [...new Set(items.map((i) => i.category))]
+    expect(cats.indexOf('Walking a lot')).toBeGreaterThan(-1)
+    expect(cats.indexOf('Driving around')).toBeGreaterThan(cats.indexOf('Walking a lot'))
+    expect(find(items, "Driver's license")).toHaveLength(1)
+  })
+  it('turning one off keeps the other, and the last one can’t be turned off', () => {
+    expect(toggleAround(['walking', 'driving'], 'walking')).toEqual(['driving'])
+    expect(toggleAround(['driving'], 'driving')).toEqual(['driving'])
+    expect(toggleAround(['driving'], 'walking')).toEqual(['walking', 'driving'])
+  })
+  it('adding driving around to a started trip adds its items unpacked and keeps what was packed', () => {
+    let t: Trip = { id: 't', name: 'Nashville', leave: '2027-03-01', back: '2027-03-03', answers: answers(), items: buildList(answers(), lists) }
+    t = setPacked(t, 'glasses', true)
+    const next = changeTrip(t, { name: t.name, leave: t.leave, back: t.back, answers: answers({ around: ['walking', 'driving'] }) }, lists)
+    expect(find(next.items, "Driver's license")).toEqual([expect.objectContaining({ packed: false })])
+    expect(find(next.items, 'Glasses')).toEqual([expect.objectContaining({ packed: true })])
+  })
+  it('a trip saved with one Getting around answer still opens, as a list of one', () => {
+    const store = memoryStore()
+    const data = loadData(store)
+    const old = { id: 'o', name: 'Old', leave: '2027-03-01', back: '2027-03-03', answers: { ...answers(), around: 'driving' }, items: [] }
+    store.setItem(STORAGE_KEY, JSON.stringify({ ...data, trips: [old] }))
+    expect(loadData(store).trips[0].answers.around).toEqual(['driving'])
+    expect(JSON.parse(store.getItem(STORAGE_KEY)!).trips[0].answers.around).toEqual(['driving'])
   })
 })

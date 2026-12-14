@@ -6,6 +6,7 @@ import {
   WEATHER_NAMES,
   tripDays,
   type GettingAround,
+  toggleAround,
   type GettingThere,
   type StartingLists,
   type Trip,
@@ -49,7 +50,7 @@ export function TripAnswers({ trip, lists, onChange }: { trip: Trip; lists: Star
     a.day === a.night ? `${WEATHER_NAMES[a.day]} day and night` : `${WEATHER_NAMES[a.day]} day`,
     a.day === a.night ? null : `${WEATHER_NAMES[a.night]} night`,
     THERE_NAMES[a.there] === 'Driving there' ? 'Driving' : THERE_NAMES[a.there],
-    AROUND_NAMES[a.around],
+    ...a.around.map((x) => AROUND_NAMES[x]),
     ...activityNames,
   ]
     .filter(Boolean)
@@ -105,7 +106,7 @@ export function TripAnswers({ trip, lists, onChange }: { trip: Trip; lists: Star
           </Row>
           <Row title="Getting around">
             {AROUNDS.map((x) => (
-              <Chip key={x} selected={a.around === x} onClick={() => set({ around: x })}>
+              <Chip key={x} role="checkbox" selected={a.around.includes(x)} onClick={() => set({ around: toggleAround(a.around, x) })}>
                 {AROUND_NAMES[x]}
               </Chip>
             ))}

@@ -4,7 +4,7 @@ import { addActivity, addListItem, deleteActivity, kindOf, listItems, removeList
 import { boardGroups, buildList, changeTrip, copyTrip, removeItem, setPacked, type Answers, type StartingLists, type Trip } from './packing'
 import { STORAGE_KEY, loadData, saveData } from './storage'
 
-const answers = (over: Partial<Answers> = {}): Answers => ({ day: 'cold', night: 'cold', there: 'flying', around: 'walking', activities: [], ...over })
+const answers = (over: Partial<Answers> = {}): Answers => ({ day: 'cold', night: 'cold', there: 'flying', around: ['walking'], activities: [], ...over })
 const fresh = (): StartingLists => structuredClone(BUILT_IN_LISTS)
 const ok = (r: { lists: StartingLists; error?: string }) => {
   expect(r.error).toBeUndefined()

@@ -1,5 +1,5 @@
 import { BUILT_IN_LISTS } from './builtInLists'
-import { ALWAYS_CATEGORY, type StartingLists, type Trip } from './packing'
+import { ALWAYS_CATEGORY, type StartingLists, type Trip, aroundList } from './packing'
 
 // Everything is kept in this browser, on this device.
 export const STORAGE_KEY = 'packing-list'
@@ -44,6 +44,9 @@ export function loadData(store: Store = localStorage): AppData {
         }
         if ((out.tripFixesVersion ?? 0) < TRIP_FIXES_VERSION) {
           out = { ...out, tripFixesVersion: TRIP_FIXES_VERSION, trips: out.trips.map(fixTrip) }
+        }
+        if (out.trips.some((t) => !Array.isArray(t.answers.around))) {
+          out = { ...out, trips: out.trips.map((t) => ({ ...t, answers: { ...t.answers, around: aroundList(t.answers.around) } })) }
         }
         if (out !== data) saveData(out, store)
         return out
@@ -121,7 +124,7 @@ function looksLikeData(d: Partial<AppData> | undefined): d is AppData {
       isText(t.answers.day) &&
       isText(t.answers.night) &&
       isText(t.answers.there) &&
-      isText(t.answers.around) &&
+      (isText(t.answers.around) || isList(t.answers.around)) &&
       isList(t.answers.activities) &&
       Array.isArray(t.items) &&
       t.items.every((i) => i && isText(i.key) && isText(i.name) && i.name.trim() !== '' && isText(i.category) && typeof i.packed === 'boolean'),

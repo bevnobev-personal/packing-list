@@ -3,7 +3,7 @@ import { addActivity, addListItem } from './myLists'
 import { addTypedItem, buildList, removeItem, setPacked, type Answers, type Trip } from './packing'
 import { STORAGE_KEY, backupFileName, loadData, makeBackup, readBackup, saveData, type AppData } from './storage'
 
-const answers: Answers = { day: 'hot', night: 'cold', there: 'flying', around: 'walking', activities: ['beach'] }
+const answers: Answers = { day: 'hot', night: 'cold', there: 'flying', around: ['walking'], activities: ['beach'] }
 function memoryStore() {
   const m = new Map<string, string>()
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m }

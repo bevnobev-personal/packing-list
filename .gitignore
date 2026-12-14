@@ -16,3 +16,4 @@ build/
 .cursor/
 docs/references/*.jpg
 docs/references/*.webp
+fspm-cert.jpg

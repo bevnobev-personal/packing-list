@@ -57,7 +57,7 @@ export function TripQuestions({
   const [day, setDay] = useState<Weather | undefined>(initial?.answers.day)
   const [night, setNight] = useState<Weather | undefined>(initial?.answers.night)
   const [there, setThere] = useState<GettingThere | undefined>(initial?.answers.there)
-  const [around, setAround] = useState<GettingAround | undefined>(initial?.answers.around)
+  const [around, setAround] = useState<GettingAround[]>(initial?.answers.around ?? [])
   const [activities, setActivities] = useState<string[]>(initial?.answers.activities ?? [])
   const [tried, setTried] = useState(false)
   const [sent, setSent] = useState(false)
@@ -69,7 +69,7 @@ export function TripQuestions({
     day: day ? '' : 'Pick the daytime weather.',
     night: night ? '' : 'Pick the nighttime weather.',
     there: there ? '' : 'Pick how you get there.',
-    around: around ? '' : 'Pick how you get around.',
+    around: around.length ? '' : 'Pick how you get around.',
   }
   const ok = Object.values(errors).every((e) => !e)
   const show = (e: string) => (tried ? e : undefined)
@@ -81,7 +81,7 @@ export function TripQuestions({
   function submit(e: FormEvent) {
     e.preventDefault()
     setTried(true)
-    if (sent || !ok || !day || !night || !there || !around) return
+    if (sent || !ok || !day || !night || !there || !around.length) return
     setSent(true)
     onDone({ name: name.trim(), leave, back, answers: { day, night, there, around, activities } })
   }
@@ -151,7 +151,12 @@ export function TripQuestions({
         </Question>
         <Question title="Getting around" error={show(errors.around)}>
           {AROUNDS.map((a) => (
-            <Chip key={a} selected={around === a} onClick={() => setAround(a)}>
+            <Chip
+              key={a}
+              role="checkbox"
+              selected={around.includes(a)}
+              onClick={() => setAround((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : AROUNDS.filter((x) => x === a || cur.includes(x))))}
+            >
               {AROUND_NAMES[a]}
             </Chip>
           ))}

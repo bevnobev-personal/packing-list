@@ -1,7 +1,7 @@
 # Packing list: words we use
 
 - **Always item:** something on every packing list, no matter the trip (for example medications, contacts, glasses, toothbrush, toothpaste, sunnies, face sunscreen). Comes from a predefined starting list that I can change. Always means always: it's never left off a trip.
-- **Trip questions:** the things the app asks about a trip: daytime weather and nighttime weather (each cold, warm or hot; each adds its weather's items, once if they match), getting there (flying or driving), getting around there (walking a lot or driving), and activities.
+- **Trip questions:** the things the app asks about a trip: daytime weather and nighttime weather (each cold, warm or hot; each adds its weather's items, once if they match), getting there (flying or driving), getting around there (walking a lot, driving, or both), and activities.
 - **Activity:** something I'm doing on the trip (beach, hiking, city walking, nice dinners, swimming, business meetings, or my own). A trip can have several.
 - **Trip:** one saved set of answers to the trip questions, plus its own packing list and what's been packed. The app keeps several trips. Each has a name I type, the date I leave and the date I come back (the app shows the number of days, which changes nothing else for now); trips are sorted by date, deleted only by me after a confirm, and can be copied (answers and items come along, everything unpacked again).
 - **Starting list:** the items for one category (always, cold, warm, hot, flying, driving there, walking a lot, driving around, each activity). Edited on the "My lists" screen. Changes only affect new trips and new copies.
